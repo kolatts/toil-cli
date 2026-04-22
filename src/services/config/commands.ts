@@ -1,0 +1,940 @@
+import { Command } from 'commander';
+import { input, password, confirm } from '@inquirer/prompts';
+import {
+  loadConfig,
+  writeGlobalConfig,
+  writeRepoConfig,
+  setConfigValue,
+  setRepoConfigValue,
+  maskConfig,
+  getGlobalConfigPath
+} from '../../lib/config.js';
+import { createHttpClient } from '../../lib/http.js';
+import { AdoCoreClient } from '../ado/client/core.js';
+import { AdoWorkClient } from '../ado/client/work.js';
+import { discoverFields, discoverTypes, buildDefaultAliases } from '../ado/discovery.js';
+import { checkArtifactoryConnectivity } from '../deps/clients/artifactory.js';
+import { success, fail, warn } from '../../lib/output.js';
+import { ExitCode } from '../../lib/exitCodes.js';
+import chalk from 'chalk';
+import fs from 'fs';
+
+export function registerConfigCommands(program: Command): void {
+  const config = program.command('config').description('Manage pncli configuration');
+
+  config
+    .command('init')
+    .description('Interactive setup wizard')
+    .option('--repo', 'Write repo config (.pncli.json) instead of global config')
+    .action(async (opts: { repo?: boolean }) => {
+      const start = Date.now();
+      try {
+        if (opts.repo) {
+          await initRepoConfig(start);
+        } else {
+          await initGlobalConfig(start);
+        }
+      } catch (err) {
+        // Handle prompt cancellation (Ctrl+C) gracefully
+        if (err instanceof Error && err.message.includes('User force closed')) {
+          process.stderr.write('\nSetup cancelled.\n');
+          process.exitCode = ExitCode.GENERAL_ERROR;
+          return;
+        }
+        fail(err, 'config', 'init', start);
+      }
+    });
+
+  config
+    .command('show')
+    .description('Print fully resolved config (PATs masked)')
+    .action(() => {
+      const start = Date.now();
+      try {
+        const resolved = loadConfig();
+        success(maskConfig(resolved), 'config', 'show', start);
+      } catch (err) {
+        fail(err, 'config', 'show', start);
+      }
+    });
+
+  config
+    .command('set')
+    .description('Set a config value by dot-notation key (e.g. jira.baseUrl https://...)')
+    .argument('<key>', 'Config key in dot notation')
+    .argument('<value>', 'Value to set')
+    .option('--repo', 'Write to repo config (.pncli.json) instead of global config')
+    .action((key: string, value: string, cmdOpts: { repo?: boolean }) => {
+      const start = Date.now();
+      try {
+        if (cmdOpts.repo) {
+          setRepoConfigValue(key, value);
+          success({ key, value, target: '.pncli.json' }, 'config', 'set', start);
+        } else {
+          const opts = program.optsWithGlobals();
+          setConfigValue(key, value, opts.config);
+          success({ key, value }, 'config', 'set', start);
+        }
+      } catch (err) {
+        fail(err, 'config', 'set', start);
+      }
+    });
+
+  config
+    .command('test')
+    .description('Test connectivity to configured services')
+    .action(async () => {
+      const start = Date.now();
+      try {
+        const opts = program.optsWithGlobals();
+        const cfg = loadConfig({ configPath: opts.config });
+        const http = createHttpClient(cfg);
+
+        type ServiceResult = { ok: boolean; message: string } | { ok: null; message: string };
+        const results: Record<string, ServiceResult> = {};
+
+        if (cfg.jira.baseUrl) {
+          try {
+            await http.jira<unknown>('/rest/api/2/myself');
+            results.jira = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.jira = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.jira = { ok: null, message: 'not configured' };
+        }
+
+        if (cfg.bitbucket.baseUrl) {
+          try {
+            await http.bitbucket<unknown>('/rest/api/1.0/application-properties');
+            results.bitbucket = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.bitbucket = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.bitbucket = { ok: null, message: 'not configured' };
+        }
+
+        if (cfg.confluence.baseUrl) {
+          try {
+            await http.confluence<unknown>('/rest/api/space', { params: { limit: 1 } });
+            results.confluence = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.confluence = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.confluence = { ok: null, message: 'not configured' };
+        }
+
+        if (cfg.sonar.baseUrl) {
+          try {
+            await http.sonar<unknown>('/api/system/status');
+            results.sonar = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.sonar = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.sonar = { ok: null, message: 'not configured' };
+        }
+
+        if (cfg.sde.baseUrl) {
+          try {
+            await http.sde<unknown>('/api/v2/users/me/');
+            results.sde = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.sde = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.sde = { ok: null, message: 'not configured' };
+        }
+
+        if (cfg.ado.baseUrl) {
+          try {
+            const collection = cfg.defaults.ado?.collection;
+            const path = collection
+              ? `/${encodeURIComponent(collection)}/_apis/connectionData?api-version=7.1-preview.1`
+              : '/_apis/projectCollections?api-version=7.1';
+            await http.ado<unknown>(path);
+            results.ado = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.ado = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.ado = { ok: null, message: 'not configured' };
+        }
+
+        if (cfg.jenkins.baseUrl && cfg.jenkins.username && cfg.jenkins.apiToken) {
+          try {
+            await http.jenkins<unknown>('/api/json', { params: { tree: 'nodeName' } });
+            results.jenkins = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.jenkins = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.jenkins = { ok: null, message: 'not configured' };
+        }
+
+        if (cfg.artifactory.baseUrl) {
+          try {
+            await http.artifactoryText('/api/system/ping');
+            results.artifactory = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.artifactory = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.artifactory = { ok: null, message: 'not configured' };
+        }
+
+        if (cfg.udeploy.baseUrl && (cfg.udeploy.pat || (cfg.udeploy.username && cfg.udeploy.password))) {
+          try {
+            await http.udeploy<unknown>('/cli/application');
+            results.udeploy = { ok: true, message: 'connected' };
+          } catch (err) {
+            results.udeploy = { ok: false, message: err instanceof Error ? err.message : String(err) };
+          }
+        } else {
+          results.udeploy = { ok: null, message: 'not configured' };
+        }
+
+        success(results, 'config', 'test', start);
+      } catch (err) {
+        fail(err, 'config', 'test', start);
+      }
+    });
+
+  config
+    .command('check')
+    .description('Check PAT status for every service: Blank, Valid, or Invalid')
+    .option('--output <format>', 'Output format: json or table', 'json')
+    .action(async (cmdOpts: { output: string }) => {
+      const start = Date.now();
+      try {
+        const opts = program.optsWithGlobals();
+        const cfg = loadConfig({ configPath: opts.config });
+        // Always bypass --dry-run: a dry-run config check is meaningless
+        const http = createHttpClient(cfg, false);
+
+        type CheckStatus = 'blank' | 'valid' | 'invalid' | 'error';
+        type CheckResult = { status: CheckStatus; message: string };
+        const results: Record<string, CheckResult> = {};
+
+        function categorize(err: unknown): CheckResult {
+          const status = (err as { status?: number }).status ?? -1;
+          if (status === 401 || status === 403) {
+            return { status: 'invalid', message: `auth rejected (${status})` };
+          }
+          if (status === 0) {
+            return { status: 'error', message: (err instanceof Error ? err.message : String(err)) };
+          }
+          return { status: 'error', message: (err instanceof Error ? err.message : String(err)) };
+        }
+
+        // Jira
+        if (!cfg.jira.apiToken) {
+          results.jira = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.jira.baseUrl) {
+          results.jira = { status: 'error', message: 'baseUrl not configured' };
+        } else {
+          try {
+            await http.jira<unknown>('/rest/api/2/myself', { timeoutMs: 10_000 });
+            results.jira = { status: 'valid', message: 'ok' };
+          } catch (err) {
+            results.jira = categorize(err);
+          }
+        }
+
+        // Bitbucket
+        if (!cfg.bitbucket.pat) {
+          results.bitbucket = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.bitbucket.baseUrl) {
+          results.bitbucket = { status: 'error', message: 'baseUrl not configured' };
+        } else {
+          try {
+            await http.bitbucket<unknown>('/rest/api/1.0/application-properties', { timeoutMs: 10_000 });
+            results.bitbucket = { status: 'valid', message: 'ok' };
+          } catch (err) {
+            results.bitbucket = categorize(err);
+          }
+        }
+
+        // Confluence — distinguish explicit token from Jira fallback
+        if (!cfg.confluence.apiTokenExplicit && !cfg.jira.apiToken) {
+          results.confluence = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.confluence.apiToken) {
+          results.confluence = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.confluence.baseUrl) {
+          results.confluence = { status: 'error', message: 'baseUrl not configured' };
+        } else {
+          try {
+            await http.confluence<unknown>('/rest/api/space', { params: { limit: 1 }, timeoutMs: 10_000 });
+            const msg = cfg.confluence.apiTokenExplicit ? 'ok' : 'ok (inherited from Jira token)';
+            results.confluence = { status: 'valid', message: msg };
+          } catch (err) {
+            results.confluence = categorize(err);
+          }
+        }
+
+        // SonarQube
+        if (!cfg.sonar.token) {
+          results.sonar = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.sonar.baseUrl) {
+          results.sonar = { status: 'error', message: 'baseUrl not configured' };
+        } else {
+          try {
+            await http.sonar<unknown>('/api/system/status', { timeoutMs: 10_000 });
+            results.sonar = { status: 'valid', message: 'ok' };
+          } catch (err) {
+            results.sonar = categorize(err);
+          }
+        }
+
+        // SDElements
+        if (!cfg.sde.token) {
+          results.sde = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.sde.baseUrl) {
+          results.sde = { status: 'error', message: 'baseUrl not configured' };
+        } else {
+          try {
+            await http.sde<unknown>('/api/v2/users/me/', { timeoutMs: 10_000 });
+            results.sde = { status: 'valid', message: 'ok' };
+          } catch (err) {
+            results.sde = categorize(err);
+          }
+        }
+
+        // Azure DevOps
+        if (!cfg.ado.pat) {
+          results.ado = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.ado.baseUrl) {
+          results.ado = { status: 'error', message: 'baseUrl not configured' };
+        } else {
+          try {
+            const collection = cfg.defaults.ado?.collection;
+            const path = collection
+              ? `/${encodeURIComponent(collection)}/_apis/connectionData?api-version=7.1-preview.1`
+              : '/_apis/projectCollections?api-version=7.1';
+            await http.ado<unknown>(path, { timeoutMs: 10_000 });
+            results.ado = { status: 'valid', message: 'ok' };
+          } catch (err) {
+            results.ado = categorize(err);
+          }
+        }
+
+        // Jenkins
+        if (!cfg.jenkins.apiToken || !cfg.jenkins.username) {
+          results.jenkins = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.jenkins.baseUrl) {
+          results.jenkins = { status: 'error', message: 'baseUrl not configured' };
+        } else {
+          try {
+            await http.jenkins<unknown>('/api/json', { params: { tree: 'nodeName' }, timeoutMs: 10_000 });
+            results.jenkins = { status: 'valid', message: 'ok' };
+          } catch (err) {
+            results.jenkins = categorize(err);
+          }
+        }
+
+        // UDeploy
+        if (!cfg.udeploy.pat && !(cfg.udeploy.username && cfg.udeploy.password)) {
+          results.udeploy = { status: 'blank', message: 'not configured' };
+        } else if (!cfg.udeploy.baseUrl) {
+          results.udeploy = { status: 'error', message: 'baseUrl not configured' };
+        } else {
+          try {
+            await http.udeploy<unknown>('/cli/application', { timeoutMs: 10_000 });
+            results.udeploy = { status: 'valid', message: 'ok' };
+          } catch (err) {
+            results.udeploy = categorize(err);
+          }
+        }
+
+        // Artifactory — reuse existing helper
+        const artResult = await checkArtifactoryConnectivity(cfg.artifactory);
+        if (!artResult.configured) {
+          results.artifactory = { status: 'blank', message: artResult.error ?? 'not configured' };
+        } else if (!artResult.authenticated) {
+          results.artifactory = { status: 'invalid', message: artResult.error ?? 'auth rejected' };
+        } else if (!artResult.reachable) {
+          results.artifactory = { status: 'error', message: artResult.error ?? 'unreachable' };
+        } else {
+          results.artifactory = { status: 'valid', message: 'ok' };
+        }
+
+        // Exit code: prefer AUTH_ERROR if any invalid, else NETWORK_ERROR if any errors
+        const statuses = Object.values(results).map(r => r.status);
+        if (statuses.includes('invalid')) process.exitCode = ExitCode.AUTH_ERROR;
+        else if (statuses.includes('error')) process.exitCode = ExitCode.NETWORK_ERROR;
+
+        if (cmdOpts.output === 'table') {
+          // Human-readable table to stdout
+          const services = ['jira', 'bitbucket', 'confluence', 'sonar', 'sde', 'ado', 'jenkins', 'udeploy', 'artifactory'] as const;
+          const labelWidth = 14;
+          const statusWidth = 9;
+          for (const svc of services) {
+            const r = results[svc];
+            if (!r) continue;
+            const label = svc.padEnd(labelWidth);
+            const coloredStatus =
+              r.status === 'valid'   ? chalk.green('valid'.padEnd(statusWidth))   :
+              r.status === 'blank'   ? chalk.gray('blank'.padEnd(statusWidth))    :
+              r.status === 'invalid' ? chalk.red('invalid'.padEnd(statusWidth))   :
+                                       chalk.yellow('error'.padEnd(statusWidth));
+            process.stdout.write(`  ${label}${coloredStatus}${r.message}\n`);
+          }
+          process.stdout.write('\n');
+        } else {
+          // Pretty table on stderr when --pretty is set (stdout stays JSON)
+          if (opts.pretty) {
+            const services = ['jira', 'bitbucket', 'confluence', 'sonar', 'sde', 'ado', 'jenkins', 'udeploy', 'artifactory'] as const;
+            const labelWidth = 14;
+            const statusWidth = 9;
+            for (const svc of services) {
+              const r = results[svc];
+              if (!r) continue;
+              const label = svc.padEnd(labelWidth);
+              const coloredStatus =
+                r.status === 'valid'   ? chalk.green('valid'.padEnd(statusWidth))   :
+                r.status === 'blank'   ? chalk.gray('blank'.padEnd(statusWidth))    :
+                r.status === 'invalid' ? chalk.red('invalid'.padEnd(statusWidth))   :
+                                         chalk.yellow('error'.padEnd(statusWidth));
+              process.stderr.write(`  ${label}${coloredStatus}${r.message}\n`);
+            }
+            process.stderr.write('\n');
+          }
+          success(results, 'config', 'check', start);
+        }
+      } catch (err) {
+        fail(err, 'config', 'check', start);
+      }
+    });
+}
+
+async function initGlobalConfig(start: number): Promise<void> {
+  process.stderr.write('pncli config init — Global configuration\n\n');
+
+  process.stderr.write('── Identity ──────────────────────────────────────\n');
+  const userEmail = await input({
+    message: 'Your email address (used across Jira, Bitbucket, etc.):',
+    default: ''
+  });
+
+  const userId = await input({
+    message: 'Your username / user ID:',
+    default: ''
+  });
+
+  process.stderr.write('\n── Jira ──────────────────────────────────────────\n');
+  const jiraBaseUrl = await input({
+    message: 'Jira base URL (e.g. https://jira.your-company.com):',
+    default: ''
+  });
+
+  const jiraApiToken = await password({
+    message: 'Jira personal access token:'
+  });
+
+  process.stderr.write('\n── Bitbucket ─────────────────────────────────────\n');
+  const bitbucketBaseUrl = await input({
+    message: 'Bitbucket Server base URL (e.g. https://bitbucket.your-company.com):',
+    default: ''
+  });
+
+  const bitbucketPat = await password({
+    message: 'Bitbucket personal access token:'
+  });
+
+  process.stderr.write('\n── Confluence ────────────────────────────────────\n');
+  const confluenceBaseUrl = await input({
+    message: 'Confluence base URL (e.g. https://confluence.your-company.com):',
+    default: ''
+  });
+
+  const confluenceApiToken = await password({
+    message: 'Confluence personal access token:'
+  });
+
+  process.stderr.write('\n── Artifactory ───────────────────────────────────\n');
+  const useArtifactory = await confirm({
+    message: 'Configure Artifactory for dependency commands (deps outdated, deps license-check)?',
+    default: false
+  });
+
+  let artifactoryBaseUrl = '';
+  let artifactoryToken = '';
+  let npmRepo = '';
+  let nugetRepo = '';
+  let mavenRepo = '';
+
+  if (useArtifactory) {
+    artifactoryBaseUrl = await input({
+      message: 'Artifactory base URL (e.g. https://artifactory.company.com):',
+      default: ''
+    });
+
+    artifactoryToken = await password({
+      message: 'Artifactory API token:'
+    });
+
+    process.stderr.write('\nConfigure which ecosystems you use (skip any that don\'t apply):\n');
+
+    const useNpm = await confirm({ message: '  Use npm packages from Artifactory?', default: true });
+    if (useNpm) {
+      npmRepo = await input({ message: '  npm repository name:', default: 'npm-remote' });
+    }
+
+    const useNuget = await confirm({ message: '  Use NuGet packages from Artifactory?', default: false });
+    if (useNuget) {
+      nugetRepo = await input({ message: '  NuGet repository name:', default: 'nuget-remote' });
+    }
+
+    const useMaven = await confirm({ message: '  Use Maven packages from Artifactory?', default: false });
+    if (useMaven) {
+      mavenRepo = await input({ message: '  Maven repository name:', default: 'libs-release' });
+    }
+  }
+
+  process.stderr.write('\n── SonarQube ─────────────────────────────────────\n');
+  const useSonar = await confirm({
+    message: 'Configure SonarQube Server for code quality checks?',
+    default: false
+  });
+
+  let sonarBaseUrl = '';
+  let sonarToken = '';
+
+  if (useSonar) {
+    sonarBaseUrl = await input({
+      message: 'SonarQube Server base URL (e.g. https://sonar.your-company.com):',
+      default: ''
+    });
+
+    sonarToken = await password({
+      message: 'SonarQube personal access token:'
+    });
+  }
+
+  process.stderr.write('\n── SDElements ────────────────────────────────────\n');
+  const useSde = await confirm({
+    message: 'Configure SDElements for threat modeling and countermeasure queries?',
+    default: false
+  });
+
+  let sdeBaseUrl = '';
+  let sdeToken = '';
+
+  if (useSde) {
+    process.stderr.write('  Connection string format: <api-token>@<base-url>\n');
+    const useSdeConnectionString = await confirm({
+      message: 'Do you have a connection string to paste (token@url)?',
+      default: false
+    });
+
+    if (useSdeConnectionString) {
+      const sdeConnection = await password({
+        message: 'SDElements connection string (api-token@hostname, e.g. mytoken@myorg.sdelements.com):'
+      });
+      const atIdx = sdeConnection.indexOf('@');
+      if (atIdx > 0) {
+        sdeToken = sdeConnection.slice(0, atIdx);
+        sdeBaseUrl = sdeConnection.slice(atIdx + 1);
+      }
+    } else {
+      sdeBaseUrl = await input({
+        message: 'SDElements hostname\n  Cloud-hosted: your-org.sdelements.com\n  On-premise:   sde.your-company.com\n  Host: ',
+        default: ''
+      });
+
+      sdeToken = await password({
+        message: 'SDElements API token:'
+      });
+    }
+  }
+
+  process.stderr.write('\n── Azure DevOps Server ───────────────────────────\n');
+  const useAdo = await confirm({
+    message: 'Configure Azure DevOps Server for work items, repos, and pipelines?',
+    default: false
+  });
+
+  let adoBaseUrl = '';
+  let adoPat = '';
+  let adoCollection = '';
+  let adoProject = '';
+  let adoFieldAliases: Record<string, string> = {};
+  let adoDiscoveredFields: import('../../types/config.js').AdoFieldMeta[] = [];
+  let adoDiscoveredTypes: import('../../types/config.js').AdoWorkItemTypeMeta[] = [];
+
+  if (useAdo) {
+    adoBaseUrl = await input({
+      message: 'Azure DevOps Server base URL (e.g. https://tfs.company.com or https://devops.company.com/tfs):',
+      default: ''
+    });
+
+    adoPat = await password({
+      message: 'Azure DevOps personal access token:'
+    });
+
+    adoCollection = await input({
+      message: 'Default collection name (e.g. DefaultCollection):',
+      default: ''
+    });
+
+    adoProject = await input({
+      message: 'Default team project name:',
+      default: ''
+    });
+
+    // Validate connectivity before asking discovery questions
+    if (adoBaseUrl && adoCollection) {
+      process.stderr.write('\n  Verifying connection...\n');
+      try {
+        const tempConfig = {
+          ...loadConfig(),
+          ado: {
+            baseUrl: adoBaseUrl,
+            pat: adoPat || undefined,
+            fieldAliases: {},
+            discoveredFields: [],
+            discoveredTypes: []
+          }
+        };
+        const tempHttp = createHttpClient(tempConfig as Parameters<typeof createHttpClient>[0]);
+        const tempCore = new AdoCoreClient(tempHttp);
+        await tempCore.getConnectionData(adoCollection);
+        process.stderr.write('  Connected.\n');
+
+        // Optional field/type discovery
+        if (adoProject) {
+          const doDiscover = await confirm({
+            message: 'Discover work item types and fields from this collection now? (recommended)',
+            default: true
+          });
+
+          if (doDiscover) {
+            process.stderr.write('  Fetching work item types and fields...\n');
+            const tempWork = new AdoWorkClient(tempHttp);
+            adoDiscoveredFields = await discoverFields(tempWork, adoCollection);
+            process.stderr.write(`  Found ${adoDiscoveredFields.length} fields.\n`);
+            adoDiscoveredTypes = await discoverTypes(tempWork, adoCollection, adoProject);
+            process.stderr.write(`  Found ${adoDiscoveredTypes.length} work item types.\n`);
+
+            const doAliases = await confirm({
+              message: 'Save friendly aliases for common fields? (e.g. "priority" → reference name)',
+              default: true
+            });
+            if (doAliases) {
+              adoFieldAliases = buildDefaultAliases(adoDiscoveredFields as Parameters<typeof buildDefaultAliases>[0]);
+              process.stderr.write(`  Generated ${Object.keys(adoFieldAliases).length} aliases.\n`);
+            }
+          }
+        }
+      } catch (err) {
+        warn(`Could not connect to Azure DevOps: ${err instanceof Error ? err.message : String(err)}`);
+        warn('Config will be saved anyway. Check your URL and credentials and re-run pncli config init or pncli config test.');
+      }
+    }
+  }
+
+  process.stderr.write('\n── Jenkins ───────────────────────────────────────\n');
+  const useJenkins = await confirm({
+    message: 'Configure Jenkins Data Center for pipeline operations?',
+    default: false
+  });
+
+  let jenkinsBaseUrl = '';
+  let jenkinsUsername = '';
+  let jenkinsApiToken = '';
+
+  if (useJenkins) {
+    jenkinsBaseUrl = await input({
+      message: 'Jenkins base URL (e.g. https://jenkins.your-company.com):',
+      default: ''
+    });
+
+    jenkinsUsername = await input({
+      message: 'Jenkins username:',
+      default: ''
+    });
+
+    jenkinsApiToken = await password({
+      message: 'Jenkins API token:'
+    });
+  }
+
+  process.stderr.write('\n── IBM UrbanCode Deploy ──────────────────────────\n');
+  const useUdeploy = await confirm({
+    message: 'Configure IBM UrbanCode Deploy for component imports and deployment processes?',
+    default: false
+  });
+
+  let udeployBaseUrl = '';
+  let udeployPat = '';
+  let udeployUsername = '';
+  let udeployPassword = '';
+  let udeployDefaultApp = '';
+  let udeployDefaultEnv = '';
+
+  if (useUdeploy) {
+    udeployBaseUrl = await input({
+      message: 'UDeploy base URL (e.g. https://ucd.company.com:8443):',
+      default: ''
+    });
+
+    udeployUsername = await input({
+      message: 'UDeploy username (leave blank to use a PAT instead):',
+      default: ''
+    });
+
+    if (udeployUsername) {
+      udeployPassword = await password({
+        message: 'UDeploy password:',
+        validate: (v) => v.length > 0 || 'Password cannot be blank'
+      });
+    } else {
+      udeployPat = await password({
+        message: 'UDeploy personal access token:'
+      });
+    }
+
+    udeployDefaultApp = await input({
+      message: 'Default application name (optional):',
+      default: ''
+    });
+
+    udeployDefaultEnv = await input({
+      message: 'Default environment name (optional):',
+      default: ''
+    });
+
+    const hasCredentials = udeployBaseUrl && (udeployPat || (udeployUsername && udeployPassword));
+    if (hasCredentials) {
+      process.stderr.write('\n  Verifying connection...\n');
+      try {
+        const tempConfig = {
+          ...loadConfig(),
+          udeploy: {
+            baseUrl: udeployBaseUrl,
+            pat: udeployPat || undefined,
+            username: udeployUsername || undefined,
+            password: udeployPassword || undefined
+          }
+        };
+        const tempHttp = createHttpClient(tempConfig as Parameters<typeof createHttpClient>[0]);
+        await tempHttp.udeploy<unknown>('/cli/application');
+        process.stderr.write('  Connected.\n');
+      } catch (err) {
+        warn(`Could not connect to UDeploy: ${err instanceof Error ? err.message : String(err)}`);
+        warn('Config will be saved anyway. Check your URL and credentials and re-run pncli config init or pncli config test.');
+      }
+    }
+  }
+
+  process.stderr.write('\n── Defaults ──────────────────────────────────────\n');
+  const jiraProject = await input({
+    message: 'Default Jira project key (optional):',
+    default: ''
+  });
+
+  const sonarProject = useSonar ? await input({
+    message: 'Default SonarQube project key (optional):',
+    default: ''
+  }) : '';
+
+  const sdeProject = useSde ? await input({
+    message: 'Default SDElements project ID (optional, numeric):',
+    default: ''
+  }) : '';
+
+  process.stderr.write('\n');
+  const confirmed = await confirm({
+    message: 'Write config to ~/.pncli/config.json?',
+    default: true
+  });
+
+  if (!confirmed) {
+    process.stderr.write('Aborted.\n');
+    process.exitCode = ExitCode.SUCCESS;
+    return;
+  }
+
+  writeGlobalConfig({
+    user: {
+      email: userEmail || undefined,
+      userId: userId || undefined
+    },
+    jira: {
+      baseUrl: jiraBaseUrl || undefined,
+      apiToken: jiraApiToken || undefined
+    },
+    bitbucket: {
+      baseUrl: bitbucketBaseUrl || undefined,
+      pat: bitbucketPat || undefined
+    },
+    ...(confluenceBaseUrl || confluenceApiToken ? {
+      confluence: {
+        baseUrl: confluenceBaseUrl || undefined,
+        apiToken: confluenceApiToken || undefined
+      }
+    } : {}),
+    ...(useArtifactory ? {
+      artifactory: {
+        baseUrl: artifactoryBaseUrl || undefined,
+        token: artifactoryToken || undefined,
+        npmRepo: npmRepo || undefined,
+        nugetRepo: nugetRepo || undefined,
+        mavenRepo: mavenRepo || undefined
+      }
+    } : {}),
+    ...(useSonar ? {
+      sonar: {
+        baseUrl: sonarBaseUrl || undefined,
+        token: sonarToken || undefined
+      }
+    } : {}),
+    ...(useSde && sdeToken && sdeBaseUrl ? {
+      sde: {
+        connection: `${sdeToken}@${sdeBaseUrl}`
+      }
+    } : {}),
+    ...(useAdo && adoBaseUrl ? {
+      ado: {
+        baseUrl: adoBaseUrl,
+        ...(adoPat ? { pat: adoPat } : {}),
+        ...(Object.keys(adoFieldAliases).length ? { fieldAliases: adoFieldAliases } : {}),
+        ...(adoDiscoveredFields.length ? { discoveredFields: adoDiscoveredFields } : {}),
+        ...(adoDiscoveredTypes.length ? { discoveredTypes: adoDiscoveredTypes } : {})
+      }
+    } : {}),
+    ...(useJenkins && jenkinsBaseUrl ? {
+      jenkins: {
+        baseUrl: jenkinsBaseUrl,
+        ...(jenkinsUsername ? { username: jenkinsUsername } : {}),
+        ...(jenkinsApiToken ? { apiToken: jenkinsApiToken } : {})
+      }
+    } : {}),
+    ...(useUdeploy && udeployBaseUrl ? {
+      udeploy: {
+        baseUrl: udeployBaseUrl,
+        ...(udeployPat ? { pat: udeployPat } : {}),
+        ...(udeployUsername ? { username: udeployUsername } : {}),
+        ...(udeployPassword ? { password: udeployPassword } : {})
+      }
+    } : {}),
+    defaults: {
+      jira: {
+        project: jiraProject || undefined
+      },
+      ...(useSonar && sonarProject ? {
+        sonar: {
+          project: sonarProject || undefined
+        }
+      } : {}),
+      ...(useSde && sdeProject ? {
+        sde: {
+          project: sdeProject || undefined
+        }
+      } : {}),
+      ...(useAdo && (adoCollection || adoProject) ? {
+        ado: {
+          collection: adoCollection || undefined,
+          project: adoProject || undefined
+        }
+      } : {}),
+      ...(useUdeploy && (udeployDefaultApp || udeployDefaultEnv) ? {
+        udeploy: {
+          application: udeployDefaultApp || undefined,
+          environment: udeployDefaultEnv || undefined
+        }
+      } : {})
+    }
+  });
+
+  const configPath = getGlobalConfigPath();
+  warn(`Config written to ${configPath}`);
+  success({ written: configPath }, 'config', 'init', start);
+}
+
+async function initRepoConfig(start: number): Promise<void> {
+  process.stderr.write('pncli config init --repo — Repo configuration\n\n');
+
+  const jiraProject = await input({
+    message: 'Jira project key (e.g. ACME):',
+    default: ''
+  });
+
+  const jiraIssueType = await input({
+    message: 'Default issue type:',
+    default: 'Story'
+  });
+
+  const jiraPriority = await input({
+    message: 'Default priority:',
+    default: 'Medium'
+  });
+
+  const targetBranch = await input({
+    message: 'Default target branch for PRs:',
+    default: 'main'
+  });
+
+  const adoRepoCollection = await input({
+    message: 'Default Azure DevOps collection for this repo (leave blank to use global):',
+    default: ''
+  });
+
+  const adoRepoProject = await input({
+    message: 'Default Azure DevOps project for this repo (leave blank to use global):',
+    default: ''
+  });
+
+  const adoRepoRepo = await input({
+    message: 'Default Azure DevOps repo name for this repo (leave blank to auto-detect):',
+    default: ''
+  });
+
+  const confirmed = await confirm({
+    message: 'Write config to .pncli.json in repo root?',
+    default: true
+  });
+
+  if (!confirmed) {
+    process.stderr.write('Aborted.\n');
+    process.exitCode = ExitCode.SUCCESS;
+    return;
+  }
+
+  // Warn if .pncli.json already exists
+  if (fs.existsSync('.pncli.json')) {
+    const overwrite = await confirm({
+      message: '.pncli.json already exists. Overwrite?',
+      default: false
+    });
+    if (!overwrite) {
+      process.stderr.write('Aborted.\n');
+      process.exitCode = ExitCode.SUCCESS;
+    return;
+    }
+  }
+
+  writeRepoConfig({
+    defaults: {
+      jira: {
+        project: jiraProject || undefined,
+        issueType: jiraIssueType || undefined,
+        priority: jiraPriority || undefined
+      },
+      bitbucket: {
+        targetBranch: targetBranch || undefined
+      },
+      ...(adoRepoCollection || adoRepoProject || adoRepoRepo ? {
+        ado: {
+          collection: adoRepoCollection || undefined,
+          project: adoRepoProject || undefined,
+          repo: adoRepoRepo || undefined
+        }
+      } : {})
+    }
+  });
+
+  success({ written: '.pncli.json' }, 'config', 'init', start);
+}

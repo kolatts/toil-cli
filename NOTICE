@@ -1,0 +1,32 @@
+pncli — The Paperwork Nightmare CLI
+Copyright 2026 Sunny Kolattukudy
+
+Licensed under the Apache License, Version 2.0.
+
+=============================================================================
+                         INDEPENDENT PROJECT NOTICE
+=============================================================================
+
+pncli (The Paperwork Nightmare CLI) is an independent open source project.
+It is not affiliated with, endorsed by, sponsored by, or in any way
+connected to any of the following organizations:
+
+  - PNC Bank, N.A.
+  - PNC Financial Services Group, Inc.
+  - PNC Infrastructure Services
+  - PNC Real Estate
+  - PN Gadgil Jewellers
+  - PN Balaji Industries
+  - PNCOM (Polska Niezależna Oficyna Muzyczna)
+  - PNB (Punjab National Bank)
+  - PNG Air (Papua New Guinea)
+  - PNOC (Philippine National Oil Company)
+
+The name "pncli" is derived from "Paperwork Nightmare CLI" — a description
+of the problem this tool exists to solve, not a reference to any of the
+above entities, their subsidiaries, or their trademarks.
+
+Any resemblance to corporate branding is unintentional and, frankly,
+a little on the nose given the subject matter.
+
+=============================================================================

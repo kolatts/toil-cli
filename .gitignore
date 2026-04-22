@@ -1,0 +1,22 @@
+.superset/
+node_modules/
+dist/
+publish/
+deploy.zip
+*.js.map
+.pncli/
+.env
+.envrc
+*.local
+.claude/settings.local.json
+
+# Astro site
+site/.astro/
+site/src/content/changelog/
+site/src/content/docs/
+site/src/content/skills/
+
+# Azure Function
+functions/feedback/bin/
+functions/feedback/obj/
+functions/feedback/local.settings.json
