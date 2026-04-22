@@ -51,12 +51,12 @@ function parseCommandsSection(helpText) {
   return names;
 }
 
-/** Parse top-level subcommand names from `pncli --help` output */
+/** Parse top-level subcommand names from `toil --help` output */
 function parseTopLevelCommands(helpText) {
   return parseCommandsSection(helpText);
 }
 
-/** Parse subcommand names from `pncli <cmd> --help` output */
+/** Parse subcommand names from `toil <cmd> --help` output */
 function parseSubcommands(helpText) {
   return parseCommandsSection(helpText);
 }
@@ -91,7 +91,7 @@ function buildCommandReference() {
     } else {
       for (const sub of subcommands) {
         const subHelp = run(`${cmd} ${sub}`);
-        lines.push(`pncli ${cmd} ${sub}`);
+        lines.push(`toil ${cmd} ${sub}`);
         // Extract usage line and options
         const usageLine = subHelp.match(/^Usage:\s+(.+)$/m)?.[1] ?? '';
         const description = subHelp.split('\n')[1]?.trim() ?? '';

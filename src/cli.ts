@@ -33,7 +33,7 @@ const TAGLINE = 'One command does what three meetings couldn\'t.';
 const program = new Command();
 
 program
-  .name('pncli')
+  .name('toil')
   .description(`The Paperwork Nightmare CLI — ${TAGLINE}`)
   .version(`${pkg.version as string} — ${TAGLINE}`, '-v, --version')
   .option('--pretty', 'Human-readable formatted output', false)
@@ -85,7 +85,7 @@ Services:
   jenkins      Jenkins Data Center (jobs, builds, logs)
   artifactory  Artifactory (repos, artifact search, build info, properties)
   udeploy      IBM UrbanCode Deploy (component versions, deployment processes)
-  config       Manage pncli configuration
+  config       Manage toil configuration
   skills       Download and manage Claude Code skills
 `);
 

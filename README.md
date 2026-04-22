@@ -1,15 +1,15 @@
-# pncli — The Paperwork Nightmare CLI
+# toil — The Paperwork Nightmare CLI
 
 [![npm](https://img.shields.io/npm/v/%40kolatts%2Fpncli?style=flat-square&color=cb3837&logo=npm)](https://www.npmjs.com/package/@kolatts/pncli)
 [![docs](https://img.shields.io/badge/docs-getting%20started-FF5C39?style=flat-square)](https://kolatts.github.io/pncli/getting-started/)
 
 > One command does what three meetings couldn't.
 
-pncli gives AI coding agents (and humans) structured CLI access to Jira, Bitbucket, Confluence, SonarQube, SDElements, Azure DevOps Server, and IBM UrbanCode Deploy. No MCP servers required. No meetings to schedule. No forms to fill out.
+toil gives AI coding agents (and humans) structured CLI access to Jira, Bitbucket, Confluence, SonarQube, SDElements, Azure DevOps Server, and IBM UrbanCode Deploy. No MCP servers required. No meetings to schedule. No forms to fill out.
 
 ## Why?
 
-Your org blocked MCP. Your agents still need to review PRs, create issues, and manage code reviews. pncli is the shim layer that makes it work — one `npm install` and you're cutting through red tape.
+Your org blocked MCP. Your agents still need to review PRs, create issues, and manage code reviews. toil is the shim layer that makes it work — one `npm install` and you're cutting through red tape.
 
 ## Install
 
@@ -21,17 +21,17 @@ npm install -g @kolatts/pncli
 
 ```bash
 # Configure your global auth (Jira, Bitbucket, Confluence)
-pncli config init
+toil config init
 
 # Add repo-level defaults (check this into git)
-pncli config init --repo
+toil config init --repo
 ```
 
 For workflow patterns, command examples, and agent integration, see the [Getting Started page](https://kolatts.github.io/pncli/getting-started/) or the raw [`copilot-instructions.md`](./copilot-instructions.md).
 
 ## Configuration
 
-pncli uses a three-layer config system (highest priority wins):
+toil uses a three-layer config system (highest priority wins):
 
 | Layer | File | Contains | In Git? |
 |-------|------|----------|---------|
@@ -62,7 +62,7 @@ pncli uses a three-layer config system (highest priority wins):
 
 ## For AI Agents
 
-pncli is designed agent-first:
+toil is designed agent-first:
 - Every command returns structured JSON to stdout
 - Errors are JSON too — always check `"ok"`
 - `--dry-run` lets agents preview before executing

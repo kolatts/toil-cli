@@ -18,7 +18,7 @@ function getClient(program: Command): { client: BitbucketClient; project: string
 
   if (!project || !repo) {
     throw new PncliError(
-      'Could not determine Bitbucket project/repo. Pass --project and --repo, or run pncli config init.',
+      'Could not determine Bitbucket project/repo. Pass --project and --repo, or run toil config init.',
       1
     );
   }

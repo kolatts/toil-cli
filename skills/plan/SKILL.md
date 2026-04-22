@@ -1,7 +1,7 @@
 ---
 name: plan
 description: Turn a feature description, goal, or problem statement into a structured backlog in Jira or ADO. Explores the codebase with parallel subagents before generating the breakdown; shows the plan to the user for confirmation before creating any work items. Use when asked to plan a feature, break down a problem, or create backlog items from a description.
-compatibility: Designed for Claude Code. Requires pncli configured with Jira or Azure DevOps.
+compatibility: Designed for Claude Code. Requires toil configured with Jira or Azure DevOps.
 user-invocable: true
 metadata:
   category: planning
@@ -17,7 +17,7 @@ Wait for their response before proceeding.
 
 ## Step 2 — Detect ticket provider
 
-Run `pncli config show`.
+Run `toil config show`.
 - `jira.baseUrl` present → Jira. Note the default project key from `defaults.jira.project`.
 - `ado.baseUrl` present → ADO. Note the default project from `defaults.ado.project`.
 
@@ -75,43 +75,43 @@ Only create an Epic if there are more than 2 stories.
 **Jira:**
 ```
 # Epic (if >2 stories)
-pncli jira create-issue --project <key> --type Epic \
+toil jira create-issue --project <key> --type Epic \
   --summary "<epic title>" --description "<description>"
 
 # Per story
-pncli jira create-issue --project <key> --type Story \
+toil jira create-issue --project <key> --type Story \
   --summary "<story title>" \
   --description "<acceptance criteria>" \
   --labels <feature-label>
 
 # Per task
-pncli jira create-issue --project <key> --type Task \
+toil jira create-issue --project <key> --type Task \
   --summary "<task title>" --description "<details>"
 
 # Link story → epic
-pncli jira link-issue --key <story> --link-type "is child of" --target <epic>
+toil jira link-issue --key <story> --link-type "is child of" --target <epic>
 
 # Link task → story
-pncli jira link-issue --key <task> --link-type "is child of" --target <story>
+toil jira link-issue --key <task> --link-type "is child of" --target <story>
 ```
 
 **ADO:**
 ```
 # Epic (if >2 stories)
-pncli ado work create --type Epic --title "<epic title>" --description "<description>"
+toil ado work create --type Epic --title "<epic title>" --description "<description>"
 
 # Per story
-pncli ado work create --type "User Story" \
+toil ado work create --type "User Story" \
   --title "<story title>" --description "<acceptance criteria>"
 
 # Per task
-pncli ado work create --type Task --title "<task title>" --description "<details>"
+toil ado work create --type Task --title "<task title>" --description "<details>"
 
 # Link story → epic
-pncli ado work link --id <story> --to <epic> --type parent
+toil ado work link --id <story> --to <epic> --type parent
 
 # Link task → story
-pncli ado work link --id <task> --to <story> --type parent
+toil ado work link --id <task> --to <story> --type parent
 ```
 
 ## Step 6 — Report

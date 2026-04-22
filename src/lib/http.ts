@@ -131,7 +131,7 @@ export class HttpClient {
 
   private jiraHeaders(): Record<string, string> {
     const { apiToken } = this.config.jira;
-    if (!apiToken) throw new PncliError('Jira credentials not configured. Run: pncli config init');
+    if (!apiToken) throw new PncliError('Jira credentials not configured. Run: toil config init');
     return {
       'Authorization': `Bearer ${apiToken}`,
       'Content-Type': 'application/json',
@@ -142,7 +142,7 @@ export class HttpClient {
 
   private bitbucketHeaders(): Record<string, string> {
     const { pat } = this.config.bitbucket;
-    if (!pat) throw new PncliError('Bitbucket credentials not configured. Run: pncli config init');
+    if (!pat) throw new PncliError('Bitbucket credentials not configured. Run: toil config init');
     return {
       'Authorization': `Bearer ${pat}`,
       'Content-Type': 'application/json',
@@ -156,7 +156,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.jira.baseUrl;
-    if (!baseUrl) throw new PncliError('Jira baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Jira baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = this.jiraHeaders();
@@ -183,7 +183,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.bitbucket.baseUrl;
-    if (!baseUrl) throw new PncliError('Bitbucket baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Bitbucket baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = this.bitbucketHeaders();
@@ -207,7 +207,7 @@ export class HttpClient {
 
   private confluenceHeaders(): Record<string, string> {
     const { apiToken } = this.config.confluence;
-    if (!apiToken) throw new PncliError('Confluence credentials not configured. Run: pncli config init');
+    if (!apiToken) throw new PncliError('Confluence credentials not configured. Run: toil config init');
     return {
       'Authorization': `Bearer ${apiToken}`,
       'Content-Type': 'application/json',
@@ -221,7 +221,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.confluence.baseUrl;
-    if (!baseUrl) throw new PncliError('Confluence baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Confluence baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = this.confluenceHeaders();
@@ -245,7 +245,7 @@ export class HttpClient {
 
   private sdeHeaders(): Record<string, string> {
     const { token } = this.config.sde;
-    if (!token) throw new PncliError('SDElements credentials not configured. Run: pncli config init');
+    if (!token) throw new PncliError('SDElements credentials not configured. Run: toil config init');
     return {
       'Authorization': `Token ${token}`,
       'Content-Type': 'application/json',
@@ -259,7 +259,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.sde.baseUrl;
-    if (!baseUrl) throw new PncliError('SDElements baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('SDElements baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = this.sdeHeaders();
@@ -310,7 +310,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.ado.baseUrl;
-    if (!baseUrl) throw new PncliError('Azure DevOps baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Azure DevOps baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
 
@@ -342,7 +342,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<string> {
     const baseUrl = this.config.ado.baseUrl;
-    if (!baseUrl) throw new PncliError('Azure DevOps baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Azure DevOps baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
 
@@ -375,7 +375,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<{ data: unknown; headers: Headers }> {
     const baseUrl = this.config.ado.baseUrl;
-    if (!baseUrl) throw new PncliError('Azure DevOps baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Azure DevOps baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
 
@@ -433,7 +433,7 @@ export class HttpClient {
 
   private jenkinsHeaders(): Record<string, string> {
     const { username, apiToken } = this.config.jenkins;
-    if (!username || !apiToken) throw new PncliError('Jenkins credentials not configured. Run: pncli config init');
+    if (!username || !apiToken) throw new PncliError('Jenkins credentials not configured. Run: toil config init');
     const creds = Buffer.from(`${username}:${apiToken}`).toString('base64');
     return {
       'Authorization': `Basic ${creds}`,
@@ -445,7 +445,7 @@ export class HttpClient {
 
   private artifactoryHeaders(): Record<string, string> {
     const { token } = this.config.artifactory;
-    if (!token) throw new PncliError('Artifactory credentials not configured. Run: pncli config init');
+    if (!token) throw new PncliError('Artifactory credentials not configured. Run: toil config init');
     return {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json',
@@ -464,7 +464,7 @@ export class HttpClient {
     } else if (pat) {
       encoded = Buffer.from(`PasswordIsAuthToken:${JSON.stringify({ token: pat })}`).toString('base64');
     } else {
-      throw new PncliError('UDeploy credentials not configured. Run: pncli config init');
+      throw new PncliError('UDeploy credentials not configured. Run: toil config init');
     }
     return {
       'Authorization': `Basic ${encoded}`,
@@ -479,7 +479,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.jenkins.baseUrl;
-    if (!baseUrl) throw new PncliError('Jenkins baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Jenkins baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = this.jenkinsHeaders();
@@ -506,7 +506,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<{ status: number; headers: Headers; text: string }> {
     const baseUrl = this.config.jenkins.baseUrl;
-    if (!baseUrl) throw new PncliError('Jenkins baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Jenkins baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = this.jenkinsHeaders();
@@ -543,7 +543,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.artifactory.baseUrl;
-    if (!baseUrl) throw new PncliError('Artifactory baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Artifactory baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = { ...this.artifactoryHeaders(), ...opts.headers };
@@ -577,7 +577,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.udeploy.baseUrl;
-    if (!baseUrl) throw new PncliError('UDeploy baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('UDeploy baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = this.udeployHeaders();
@@ -604,7 +604,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<string> {
     const baseUrl = this.config.artifactory.baseUrl;
-    if (!baseUrl) throw new PncliError('Artifactory baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('Artifactory baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = { ...this.artifactoryHeaders(), Accept: 'text/plain', ...opts.headers };
@@ -637,7 +637,7 @@ export class HttpClient {
 
   private sonarHeaders(): Record<string, string> {
     const { token } = this.config.sonar;
-    if (!token) throw new PncliError('SonarQube credentials not configured. Run: pncli config init');
+    if (!token) throw new PncliError('SonarQube credentials not configured. Run: toil config init');
     return {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json',
@@ -651,7 +651,7 @@ export class HttpClient {
     opts: HttpRequestOptions = {}
   ): Promise<T> {
     const baseUrl = this.config.sonar.baseUrl;
-    if (!baseUrl) throw new PncliError('SonarQube baseUrl not configured. Run: pncli config init');
+    if (!baseUrl) throw new PncliError('SonarQube baseUrl not configured. Run: toil config init');
 
     const url = buildUrl(baseUrl, path, opts.params);
     const headers = this.sonarHeaders();

@@ -8,7 +8,7 @@ import { PncliError } from '../../lib/errors.js';
 function getClient(program: Command): ConfluenceClient {
   const opts = program.optsWithGlobals();
   const config = loadConfig({ configPath: opts.config });
-  if (!config.confluence.baseUrl) throw new PncliError('Confluence not configured. Run: pncli config init');
+  if (!config.confluence.baseUrl) throw new PncliError('Confluence not configured. Run: toil config init');
   const http = createHttpClient(config, Boolean(opts.dryRun));
   return new ConfluenceClient(http);
 }

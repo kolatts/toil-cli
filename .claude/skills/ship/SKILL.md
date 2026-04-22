@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Open a PR for the current branch against main. GitHub only — for ADO/Bitbucket projects use /ship from the installed pncli skills instead. Runs the full pre-PR gate (build, lint, typecheck, tests, code review, docs) using parallel subagents before opening the PR. Use whenever the user says "open a PR", "create a PR", "ship this", "pull request", or "/ship".
+description: Open a PR for the current branch against main. GitHub only — for ADO/Bitbucket projects use /ship from the installed toil skills instead. Runs the full pre-PR gate (build, lint, typecheck, tests, code review, docs) using parallel subagents before opening the PR. Use whenever the user says "open a PR", "create a PR", "ship this", "pull request", or "/ship".
 providers: none
 category: pr-workflow
 services: git
@@ -37,11 +37,11 @@ Launch two subagents simultaneously:
 - Read `CLAUDE.md` sections relevant to the changed files
 - Read the changed source files themselves
 - Check `site/src/pages/` and `site/src/components/` for any GitHub Pages content that references changed commands, skills, or features — flag anything stale
-- Identify any new or modified `pncli` commands in the changed files. For each, extract the full command signature: name, subcommands, arguments, and all options/flags with their types and descriptions
+- Identify any new or modified `toil` commands in the changed files. For each, extract the full command signature: name, subcommands, arguments, and all options/flags with their types and descriptions
 - Report:
   - Which docs/README sections are stale or inaccurate
   - Which GitHub Pages site pages need updating
-  - A complete list of new/updated pncli commands with their full signatures (to include in the PR body)
+  - A complete list of new/updated toil commands with their full signatures (to include in the PR body)
 
 Wait for both agents to complete before proceeding.
 
@@ -105,8 +105,8 @@ Construct the PR title and body (do not open the PR yet):
 <bullet points from commit list>
 
 ## Commands added / updated
-<for each new or modified pncli command from Agent B's report:>
-- `pncli <command> <subcommand> [args]` — <one-line description>
+<for each new or modified toil command from Agent B's report:>
+- `toil <command> <subcommand> [args]` — <one-line description>
   - `--flag <type>` — description
   - `--flag2` — description (flag, no value)
   ...

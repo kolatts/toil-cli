@@ -20,7 +20,7 @@ import chalk from 'chalk';
 import fs from 'fs';
 
 export function registerConfigCommands(program: Command): void {
-  const config = program.command('config').description('Manage pncli configuration');
+  const config = program.command('config').description('Manage toil configuration');
 
   config
     .command('init')
@@ -410,7 +410,7 @@ export function registerConfigCommands(program: Command): void {
 }
 
 async function initGlobalConfig(start: number): Promise<void> {
-  process.stderr.write('pncli config init — Global configuration\n\n');
+  process.stderr.write('toil config init — Global configuration\n\n');
 
   process.stderr.write('── Identity ──────────────────────────────────────\n');
   const userEmail = await input({
@@ -630,7 +630,7 @@ async function initGlobalConfig(start: number): Promise<void> {
         }
       } catch (err) {
         warn(`Could not connect to Azure DevOps: ${err instanceof Error ? err.message : String(err)}`);
-        warn('Config will be saved anyway. Check your URL and credentials and re-run pncli config init or pncli config test.');
+        warn('Config will be saved anyway. Check your URL and credentials and re-run toil config init or toil config test.');
       }
     }
   }
@@ -724,7 +724,7 @@ async function initGlobalConfig(start: number): Promise<void> {
         process.stderr.write('  Connected.\n');
       } catch (err) {
         warn(`Could not connect to UDeploy: ${err instanceof Error ? err.message : String(err)}`);
-        warn('Config will be saved anyway. Check your URL and credentials and re-run pncli config init or pncli config test.');
+        warn('Config will be saved anyway. Check your URL and credentials and re-run toil config init or toil config test.');
       }
     }
   }
@@ -855,7 +855,7 @@ async function initGlobalConfig(start: number): Promise<void> {
 }
 
 async function initRepoConfig(start: number): Promise<void> {
-  process.stderr.write('pncli config init --repo — Repo configuration\n\n');
+  process.stderr.write('toil config init --repo — Repo configuration\n\n');
 
   const jiraProject = await input({
     message: 'Jira project key (e.g. ACME):',

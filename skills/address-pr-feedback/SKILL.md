@@ -1,7 +1,7 @@
 ---
 name: address-pr-feedback
 description: Work through all open review comments and SonarQube issues on the current branch's PR. Auto-fixes linting and SonarQube findings; applies AI judgment to reviewer comments. Shows a summary table, then asks user to commit and push before marking threads resolved. Use when asked to address feedback, resolve PR comments, or respond to change requests.
-compatibility: Designed for Claude Code. Requires pncli configured with Bitbucket or Azure DevOps and optionally SonarQube.
+compatibility: Designed for Claude Code. Requires toil configured with Bitbucket or Azure DevOps and optionally SonarQube.
 user-invocable: true
 metadata:
   category: pr-workflow
@@ -19,13 +19,13 @@ Launch three tasks simultaneously:
 
 **Task A — Open PR comments**
 
-Bitbucket: `pncli bitbucket get-pr` to get the PR id, then `pncli bitbucket list-comments --pr <id>` filtered to `resolved: false`.
-ADO: `pncli ado repo list-prs --state active` filtered by current branch to get PR id, then `pncli ado repo list-comments --pr <id>` filtered to threads where `status` is not `fixed`.
+Bitbucket: `toil bitbucket get-pr` to get the PR id, then `toil bitbucket list-comments --pr <id>` filtered to `resolved: false`.
+ADO: `toil ado repo list-prs --state active` filtered by current branch to get PR id, then `toil ado repo list-comments --pr <id>` filtered to threads where `status` is not `fixed`.
 
 **Task B — SonarQube issues**
 
 Get current branch: `git rev-parse --abbrev-ref HEAD`
-Run `pncli sonar issues --statuses OPEN --branch <branch>`
+Run `toil sonar issues --statuses OPEN --branch <branch>`
 Report: rule key, severity, file, line, message for each open issue.
 
 **Task C — Source context**
@@ -76,12 +76,12 @@ After the user confirms the push, for each addressed item:
 
 **Bitbucket:**
 ```
-pncli bitbucket reply-comment --pr <id> --comment-id <cid> --body "Fixed — <one-line description>"
-pncli bitbucket resolve-comment --pr <id> --comment-id <cid>
+toil bitbucket reply-comment --pr <id> --comment-id <cid> --body "Fixed — <one-line description>"
+toil bitbucket resolve-comment --pr <id> --comment-id <cid>
 ```
 
 **ADO:**
 ```
-pncli ado repo reply-comment --pr <id> --thread-id <tid> --body "Fixed — <one-line description>"
-pncli ado repo resolve-comment --pr <id> --thread-id <tid>
+toil ado repo reply-comment --pr <id> --thread-id <tid> --body "Fixed — <one-line description>"
+toil ado repo resolve-comment --pr <id> --thread-id <tid>
 ```

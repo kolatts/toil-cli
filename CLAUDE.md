@@ -2,13 +2,13 @@
 
 ## Project Overview
 
-pncli (The Paperwork Nightmare CLI) is a structured JSON CLI that gives AI coding agents and humans unified access to Jira, Bitbucket, Confluence, SonarQube, SDElements, and Azure DevOps Server. Built with TypeScript, Commander.js, and published as `@kolatts/pncli`.
+toil (The Paperwork Nightmare CLI) is a structured JSON CLI that gives AI coding agents and humans unified access to Jira, Bitbucket, Confluence, SonarQube, SDElements, and Azure DevOps Server. Built with TypeScript, Commander.js, and published as `@kolatts/pncli`.
 
 ## Key Directories
 
 - `src/` — TypeScript source (CLI entry: `src/cli.ts`, services in `src/services/`)
 - `site/` — Astro static site for GitHub Pages documentation
-- `skills/` — Consumer-facing Claude Code skills distributed via `pncli skills install`
+- `skills/` — Consumer-facing Claude Code skills distributed via `toil skills install`
 - `.claude/skills/` — Skills active in this repo. `ship/` is repo-internal (GitHub only); all others are symlinks into `skills/`
 
 ## Build & Test
@@ -24,10 +24,10 @@ npm run build          # Build CLI with tsup
 
 This repo uses **two `/ship` skills**:
 
-- `.claude/skills/ship/` — **repo-internal** (GitHub only). Use this when working on pncli itself. Uses `gh` CLI, hardcoded `npm run` commands, and audits `site/src/`. Wires up `Closes #<issue>` automatically.
-- `skills/ship/` — **consumer-facing** (ADO/Bitbucket). Distributed to users via `pncli skills install`. Detects provider from `git remote`, asks the user for their build commands on first run, and uses `pncli bitbucket` / `pncli ado repo` to open the PR.
+- `.claude/skills/ship/` — **repo-internal** (GitHub only). Use this when working on toil itself. Uses `gh` CLI, hardcoded `npm run` commands, and audits `site/src/`. Wires up `Closes #<issue>` automatically.
+- `skills/ship/` — **consumer-facing** (ADO/Bitbucket). Distributed to users via `toil skills install`. Detects provider from `git remote`, asks the user for their build commands on first run, and uses `toil bitbucket` / `toil ado repo` to open the PR.
 
-When working on pncli, always use the repo-internal `/ship`.
+When working on toil, always use the repo-internal `/ship`.
 
 ## Branch Naming
 

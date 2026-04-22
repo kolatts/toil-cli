@@ -10,7 +10,7 @@ import type { CustomFieldMap } from '../../types/jira.js';
 function getClient(program: Command): JiraClient {
   const opts = program.optsWithGlobals();
   const config = loadConfig({ configPath: opts.config });
-  if (!config.jira.baseUrl) throw new PncliError('Jira not configured. Run: pncli config init');
+  if (!config.jira.baseUrl) throw new PncliError('Jira not configured. Run: toil config init');
   const http = createHttpClient(config, Boolean(opts.dryRun));
   return new JiraClient(http);
 }
@@ -18,7 +18,7 @@ function getClient(program: Command): JiraClient {
 function getClientAndFields(program: Command): { client: JiraClient; fieldMap: CustomFieldMap; customFields: import('../../types/jira.js').CustomFieldDefinition[] } {
   const opts = program.optsWithGlobals();
   const config = loadConfig({ configPath: opts.config });
-  if (!config.jira.baseUrl) throw new PncliError('Jira not configured. Run: pncli config init');
+  if (!config.jira.baseUrl) throw new PncliError('Jira not configured. Run: toil config init');
   const http = createHttpClient(config, Boolean(opts.dryRun));
   const client = new JiraClient(http);
   const customFields = config.jira.customFields;
@@ -233,7 +233,7 @@ function parseFieldArgs(
     const name = arg.slice(0, eq).trim();
     const value = arg.slice(eq + 1);
     const def = fieldMap.byName.get(name.toLowerCase());
-    if (!def) throw new PncliError(`Unknown custom field: "${name}". Run: pncli jira fields`, 1);
+    if (!def) throw new PncliError(`Unknown custom field: "${name}". Run: toil jira fields`, 1);
     result[def.id] = formatFieldValue(value, def.type);
   }
   return result;

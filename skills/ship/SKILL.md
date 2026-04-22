@@ -1,7 +1,7 @@
 ---
 name: ship
 description: Open a PR for the current branch on Bitbucket or Azure DevOps. Runs the full pre-PR gate (build, lint, typecheck, tests, code review, docs) using parallel subagents before opening the PR. For GitHub repos, use the repo-scoped /ship skill instead. Use whenever the user says "open a PR", "create a PR", "ship this", "pull request", or "/ship".
-compatibility: Designed for Claude Code. Requires pncli configured with Bitbucket or Azure DevOps.
+compatibility: Designed for Claude Code. Requires toil configured with Bitbucket or Azure DevOps.
 user-invocable: true
 metadata:
   category: pr-workflow
@@ -40,8 +40,8 @@ Launch two subagents simultaneously:
 - Run `git log origin/<target-branch>..HEAD --oneline`
 - Run `git diff origin/<target-branch>..HEAD --stat`
 - Run `git diff origin/<target-branch>..HEAD --name-only`
-- Bitbucket: `pncli bitbucket list-prs --state OPEN` filtered to current branch
-- ADO: `pncli ado repo list-prs --state active` filtered to sourceRefName matching current branch
+- Bitbucket: `toil bitbucket list-prs --state OPEN` filtered to current branch
+- ADO: `toil ado repo list-prs --state active` filtered to sourceRefName matching current branch
 - Report: branch name, commit list, changed files, existing PR URL if any
 
 **Agent B — Docs audit**
@@ -127,7 +127,7 @@ Show the formatted title and body to the user, then immediately proceed to open 
 
 **Bitbucket:**
 ```
-pncli bitbucket create-pr \
+toil bitbucket create-pr \
   --title "<title>" \
   --body "<body>" \
   --source <current-branch> \
@@ -136,7 +136,7 @@ pncli bitbucket create-pr \
 
 **ADO:**
 ```
-pncli ado repo create-pr \
+toil ado repo create-pr \
   --title "<title>" \
   --body "<body>" \
   --source <current-branch> \
@@ -151,8 +151,8 @@ After opening the PR, immediately invoke `/loop 10m` with the following recurrin
 
 > Poll PR status:
 >
-> **Bitbucket:** `pncli bitbucket get-pr --id <id>` — check `state` field.
-> **ADO:** `pncli ado repo get-pr --id <id>` — check `status` field.
+> **Bitbucket:** `toil bitbucket get-pr --id <id>` — check `state` field.
+> **ADO:** `toil ado repo get-pr --id <id>` — check `status` field.
 >
 > **If MERGED / completed:** Report "PR merged" and stop the loop.
 >

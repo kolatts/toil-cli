@@ -12,7 +12,7 @@ function getClient(program: Command): { client: UdeployClient; config: ReturnTyp
   const opts = program.optsWithGlobals();
   const config = loadConfig({ configPath: opts.config });
   if (!config.udeploy.baseUrl) {
-    throw new PncliError('UDeploy baseUrl not configured. Run: pncli config init', 78);
+    throw new PncliError('UDeploy baseUrl not configured. Run: toil config init', 78);
   }
   const http = createHttpClient(config, opts.dryRun);
   return { client: new UdeployClient(http), config };

@@ -19,7 +19,7 @@ The vault lives in a different resource group than the CI principal has access t
 
 ```bash
 PRINCIPAL_ID=$(az functionapp identity show \
-  -n pncli-prod-feedback -g rg-pncli-site \
+  -n toil-prod-feedback -g rg-toil-site \
   --query principalId -o tsv)
 
 az role assignment create \
@@ -96,12 +96,12 @@ az keyvault secret set \
 
 CI uses OIDC (no long-lived secrets). Steps:
 
-1. **Create an Entra ID app registration** (Azure Portal → Entra ID → App registrations → New registration). The existing registration is `pncli-github-actions` (client ID `d8ef65db-1ec5-41d3-87d6-d636ef224fca`).
+1. **Create an Entra ID app registration** (Azure Portal → Entra ID → App registrations → New registration). The existing registration is `toil-github-actions` (client ID `d8ef65db-1ec5-41d3-87d6-d636ef224fca`).
 2. **Add a federated credential** on the app:
    - Issuer: `https://token.actions.githubusercontent.com`
    - Subject: `repo:kolatts/pncli:ref:refs/heads/main`
    - Audience: `api://AzureADTokenExchange`
-3. **Grant the app `Contributor`** on the `rg-pncli-site` resource group.
+3. **Grant the app `Contributor`** on the `rg-toil-site` resource group.
 4. **Set three repo variables** (Settings → Secrets and variables → Actions → Variables):
    - `AZURE_CLIENT_ID` — Application (client) ID of the app registration
    - `AZURE_TENANT_ID` — Directory (tenant) ID
@@ -112,7 +112,7 @@ CI uses OIDC (no long-lived secrets). Steps:
 ```bash
 # Confirm Key Vault references are resolving (should show reference metadata, not the raw @Microsoft.KeyVault string)
 az functionapp config appsettings list \
-  -n pncli-prod-feedback -g rg-pncli-site \
+  -n toil-prod-feedback -g rg-toil-site \
   --query "[?name=='GITHUB_TOKEN' || name=='WEBHOOK_API_KEY'].{name:name, keyVaultRef:keyVaultReference}" -o table
 
 # Should create a real GitHub issue on kolatts/pncli

@@ -1,7 +1,7 @@
 ---
 name: security-review
 description: Scan all security sources (dependency CVEs, SonarQube vulnerabilities, SonarQube hotspots, optionally SDElements threats), triage by severity, then create Jira or ADO tickets — Bug for critical/blocking findings, Task for others, grouped under an Epic when more than 3 tickets are created. Use when asked to do a security review, scan for vulnerabilities, or triage security findings into the backlog.
-compatibility: Designed for Claude Code. Requires pncli configured with deps scanning and optionally SonarQube and SDElements.
+compatibility: Designed for Claude Code. Requires toil configured with deps scanning and optionally SonarQube and SDElements.
 user-invocable: true
 metadata:
   category: security
@@ -16,20 +16,20 @@ Get current branch: `git rev-parse --abbrev-ref HEAD`
 Launch four agents simultaneously:
 
 **Agent A — Dependency CVEs**
-`pncli deps frisk`
+`toil deps frisk`
 Report: package name, CVE id, severity (CRITICAL/HIGH/MEDIUM/LOW), fixed-in version if known.
 
 **Agent B — SonarQube vulnerabilities**
-`pncli sonar issues --types VULNERABILITY --statuses OPEN --branch <branch>`
+`toil sonar issues --types VULNERABILITY --statuses OPEN --branch <branch>`
 Report: rule key, severity, file, line, message.
 
 **Agent C — SonarQube hotspots**
-`pncli sonar hotspots --status TO_REVIEW --branch <branch>`
+`toil sonar hotspots --status TO_REVIEW --branch <branch>`
 Report: securityCategory, vulnerabilityProbability (HIGH/MEDIUM/LOW), file, line, message.
 
 **Agent D — SDElements threats (conditional)**
-First check: `pncli config show` — only run this agent if `sde.connection` is present in the output.
-If present: `pncli sde threats`
+First check: `toil config show` — only run this agent if `sde.connection` is present in the output.
+If present: `toil sde threats`
 Report: threat title, risk rating, phase (requirements/design/development/testing).
 
 Wait for all agents.
@@ -50,7 +50,7 @@ Consolidate all findings into a single prioritized list:
 
 ## Step 3 — Detect ticket provider
 
-Run `pncli config show`.
+Run `toil config show`.
 - `jira.baseUrl` present → Jira
 - `ado.baseUrl` present → ADO
 
@@ -58,7 +58,7 @@ Run `pncli config show`.
 
 **Jira:**
 ```
-pncli jira create-issue \
+toil jira create-issue \
   --project <default-project-key> \
   --type <Bug|Task> \
   --summary "Security: <description>" \
@@ -70,7 +70,7 @@ Source tags: `cve-remediation`, `sonar-vulnerability`, `sonar-hotspot`, `threat-
 
 **ADO:**
 ```
-pncli ado work create \
+toil ado work create \
   --type <Bug|Task> \
   --title "Security: <description>" \
   --description "<details>" \
@@ -78,26 +78,26 @@ pncli ado work create \
 ```
 
 Link related findings (same component or same CVE chain):
-- Jira: `pncli jira link-issue --key <new> --link-type "relates to" --target <related>`
-- ADO: `pncli ado work link --id <new> --to <related> --type related`
+- Jira: `toil jira link-issue --key <new> --link-type "relates to" --target <related>`
+- ADO: `toil ado work link --id <new> --to <related> --type related`
 
 ## Step 5 — Group under Epic if more than 3 tickets
 
 **Jira:**
 ```
-pncli jira create-issue --project <key> --type Epic \
+toil jira create-issue --project <key> --type Epic \
   --summary "Security Review <YYYY-MM-DD>" \
   --description "Critical: <n>, High: <n>, Medium: <n>. Sources: <list>"
 ```
-Then for each ticket: `pncli jira link-issue --key <ticket> --link-type "is child of" --target <epic>`
+Then for each ticket: `toil jira link-issue --key <ticket> --link-type "is child of" --target <epic>`
 
 **ADO:**
 ```
-pncli ado work create --type Epic \
+toil ado work create --type Epic \
   --title "Security Review <YYYY-MM-DD>" \
   --description "<breakdown>"
 ```
-Then: `pncli ado work link --id <ticket> --to <epic> --type parent`
+Then: `toil ado work link --id <ticket> --to <epic> --type parent`
 
 ## Step 6 — Report summary
 

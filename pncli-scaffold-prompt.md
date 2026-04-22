@@ -1,10 +1,10 @@
-# pncli — The Paperwork Nightmare CLI
+# toil — The Paperwork Nightmare CLI
 
 > One command does what three meetings couldn't.
 
-You are scaffolding a cross-platform CLI tool called `pncli` (Paperwork Nightmare CLI) that shims Jira Data Cloud and Bitbucket Server REST APIs so that AI coding agents (Claude Code, GitHub Copilot CLI) can perform PR reviews, address PR feedback, create issues, and manage code review workflows via shell commands — cutting through organizational red tape from the terminal.
+You are scaffolding a cross-platform CLI tool called `toil` (Paperwork Nightmare CLI) that shims Jira Data Cloud and Bitbucket Server REST APIs so that AI coding agents (Claude Code, GitHub Copilot CLI) can perform PR reviews, address PR feedback, create issues, and manage code review workflows via shell commands — cutting through organizational red tape from the terminal.
 
-This CLI will be published to npm and installed globally (`npm install -g pncli`). Users already have Node.js — no other runtime dependencies. Once installed, `pncli` is available on PATH and invoked directly as a shell command by agents and humans.
+This CLI will be published to npm and installed globally (`npm install -g toil`). Users already have Node.js — no other runtime dependencies. Once installed, `toil` is available on PATH and invoked directly as a shell command by agents and humans.
 
 ## Core Constraints
 
@@ -19,8 +19,8 @@ This CLI will be published to npm and installed globally (`npm install -g pncli`
 ## Branding
 
 - Full name: **Paperwork Nightmare CLI**
-- Binary name: `pncli`
-- npm package name: `pncli`
+- Binary name: `toil`
+- npm package name: `toil`
 - Tagline: "One command does what three meetings couldn't."
 - Include the tagline in the README hero section, `--help` banner, and `--version` output
 - ASCII art banner on `--help` is welcome but not required
@@ -35,14 +35,14 @@ Build this CLI in phases. Complete each phase fully before moving to the next. E
 
 ## Phase 1: Project Skeleton + Config System + Git Local Commands
 
-This phase establishes the project structure, the three-layer config system, and the `pncli git` commands. No external API calls yet — everything is local. This lets us validate the CLI framework, config resolution, and output formatting before touching any remote services.
+This phase establishes the project structure, the three-layer config system, and the `toil git` commands. No external API calls yet — everything is local. This lets us validate the CLI framework, config resolution, and output formatting before touching any remote services.
 
 ### 1a. Project Setup
 
 Scaffold the full project structure:
 
 ```
-pncli/
+toil/
 ├── package.json
 ├── tsconfig.json
 ├── tsup.config.ts
@@ -90,9 +90,9 @@ pncli/
 
 #### package.json
 
-- `name`: `pncli`
+- `name`: `toil`
 - `description`: `The Paperwork Nightmare CLI — One command does what three meetings couldn't.`
-- `bin`: `{ "pncli": "./dist/cli.js" }`
+- `bin`: `{ "toil": "./dist/cli.js" }`
 - `type`: `module`
 - `engines`: `{ "node": ">=18" }`
 - `scripts`:
@@ -133,7 +133,7 @@ Apache 2.0 requires that the `NOTICE` file be redistributed with any copy or der
 Generate a `NOTICE` file with the following exact content:
 
 ```
-pncli — The Paperwork Nightmare CLI
+toil — The Paperwork Nightmare CLI
 Copyright 2026 Sunny Kolattukudy
 
 Licensed under the Apache License, Version 2.0.
@@ -150,7 +150,7 @@ By using, copying, modifying, or distributing this software, you agree
 to the following irrevocable terms:
 
 1. MANDATORY STAND-UP PARTICIPATION
-   Any team that integrates pncli into their workflow must hold a daily
+   Any team that integrates toil into their workflow must hold a daily
    stand-up meeting of no fewer than 45 minutes to discuss whether the
    stand-up meeting is still necessary. Minutes must be recorded in
    triplicate and filed with the Department of Meetings About Meetings.
@@ -191,13 +191,13 @@ to the following irrevocable terms:
    quarterly by someone who has never read it.
 
 7. TRAINING CERTIFICATION
-   Before using pncli in production, all operators must complete a
+   Before using toil in production, all operators must complete a
    mandatory 8-hour training course titled "Introduction to Reading
    --help Output." A 30-minute lunch break is provided but must be
    approved 48 hours in advance via the Lunch Request Portal.
 
 8. METRICS & REPORTING
-   Usage of pncli must be reported to the Developer Productivity Team,
+   Usage of toil must be reported to the Developer Productivity Team,
    who will use the data to create a dashboard that nobody looks at,
    which will be presented quarterly to executives who will ask why
    the numbers aren't higher.
@@ -220,7 +220,7 @@ to the following irrevocable terms:
 
 ### 1c. Three-Layer Config System
 
-pncli uses a three-layer config system. Values resolve in this priority order (highest wins):
+toil uses a three-layer config system. Values resolve in this priority order (highest wins):
 
 1. **Environment variables** — for CI, ephemeral use, or secret injection
 2. **Repo team config** (`.pncli.json` at repo root) — checked into git, shared by the team
@@ -293,17 +293,17 @@ PNCLI_CONFIG_PATH          # override global config file location
 
 Use `os.homedir()` for `~` resolution. Use `path.join` everywhere for Windows compatibility.
 
-#### `pncli config` command
+#### `toil config` command
 
 ```
-pncli config init             # interactive setup wizard — writes ~/.pncli/config.json
-pncli config init --repo      # interactive setup — writes .pncli.json in repo root
-pncli config show             # prints fully resolved config (all three layers merged, PATs masked)
-pncli config set <key> <value>  # e.g. pncli config set jira.baseUrl https://...
-pncli config test             # pings each configured service and reports connectivity
+toil config init             # interactive setup wizard — writes ~/.pncli/config.json
+toil config init --repo      # interactive setup — writes .pncli.json in repo root
+toil config show             # prints fully resolved config (all three layers merged, PATs masked)
+toil config set <key> <value>  # e.g. toil config set jira.baseUrl https://...
+toil config test             # pings each configured service and reports connectivity
 ```
 
-**Future enhancement (note for later):** Add `pncli config generate` that scaffolds a `.pncli.json` template in the current repo with sensible defaults detected from the repo (e.g. infer Jira project key from branch naming conventions, infer target branch from default branch).
+**Future enhancement (note for later):** Add `toil config generate` that scaffolds a `.pncli.json` template in the current repo with sensible defaults detected from the repo (e.g. infer Jira project key from branch naming conventions, infer target branch from default branch).
 
 ### 1d. Output System (`lib/output.ts`)
 
@@ -348,17 +348,17 @@ Error shape:
 - All git operations use `child_process.execSync` with `{ encoding: 'utf8', cwd: repoRoot }`
 - Handle "not a git repo" gracefully — return null, don't throw
 
-### 1f. Git Local Commands (`pncli git`)
+### 1f. Git Local Commands (`toil git`)
 
 ```
-pncli git status                              # staged, unstaged, untracked as JSON
-pncli git diff [--staged] [--file <path>]     # structured JSON: { files: [{ path, hunks: [{ oldStart, newStart, lines }] }] }
-pncli git log [--count <n>] [--since <date>]  # recent commits as JSON array
-pncli git branch                              # current branch + list of local/remote branches
-pncli git current-pr                          # stub in Phase 1 — prints "Requires Bitbucket config. Available after pncli config init."
+toil git status                              # staged, unstaged, untracked as JSON
+toil git diff [--staged] [--file <path>]     # structured JSON: { files: [{ path, hunks: [{ oldStart, newStart, lines }] }] }
+toil git log [--count <n>] [--since <date>]  # recent commits as JSON array
+toil git branch                              # current branch + list of local/remote branches
+toil git current-pr                          # stub in Phase 1 — prints "Requires Bitbucket config. Available after toil config init."
 ```
 
-For `pncli git diff`, parse into structured JSON — this is more useful for agents than raw diff when working with local changes.
+For `toil git diff`, parse into structured JSON — this is more useful for agents than raw diff when working with local changes.
 
 ### 1g. CLI Entry Point (`src/cli.ts`)
 
@@ -373,14 +373,14 @@ For `pncli git diff`, parse into structured JSON — this is more useful for age
 - `npm run build` succeeds
 - `npm run typecheck` succeeds
 - `npm run lint` succeeds
-- `pncli --help` shows all service groups
-- `pncli --version` shows version + tagline
-- `pncli git status` returns structured JSON from any git repo
-- `pncli git diff --staged` returns parsed diff JSON
-- `pncli git log --count 5` returns commit array
-- `pncli config show` prints merged config with masked secrets
-- `pncli config init` walks through interactive setup and writes `~/.pncli/config.json`
-- `pncli jira --help` shows stub message
+- `toil --help` shows all service groups
+- `toil --version` shows version + tagline
+- `toil git status` returns structured JSON from any git repo
+- `toil git diff --staged` returns parsed diff JSON
+- `toil git log --count 5` returns commit array
+- `toil config show` prints merged config with masked secrets
+- `toil config init` walks through interactive setup and writes `~/.pncli/config.json`
+- `toil jira --help` shows stub message
 
 ---
 
@@ -400,7 +400,7 @@ This phase adds the shared HTTP client and the full Bitbucket Server command sur
 - Timeout: 30s default, configurable
 - Pagination helper: Bitbucket Server uses 1-indexed pagination with `start` and `limit` params. Build a generic `paginate()` function that fetches all pages and concatenates results.
 
-### 2b. Bitbucket Server Commands (`pncli bitbucket`)
+### 2b. Bitbucket Server Commands (`toil bitbucket`)
 
 All endpoints use `/rest/api/1.0/` prefix.
 
@@ -408,55 +408,55 @@ Auto-detect `--project` and `--repo` from git remote URL when not specified via 
 
 ```
 # Pull Request operations
-pncli bitbucket list-prs [--state OPEN|MERGED|DECLINED|ALL] [--author <username>] [--reviewer <username>]
-pncli bitbucket get-pr --id <pr-id>
-pncli bitbucket create-pr --title "..." --source <branch> [--target <branch>] [--description "..."] [--reviewers user1,user2]
-pncli bitbucket update-pr --id <pr-id> [--title "..."] [--description "..."] [--reviewers user1,user2]
-pncli bitbucket merge-pr --id <pr-id> [--strategy <merge|squash|ff>] [--delete-branch]
-pncli bitbucket decline-pr --id <pr-id>
+toil bitbucket list-prs [--state OPEN|MERGED|DECLINED|ALL] [--author <username>] [--reviewer <username>]
+toil bitbucket get-pr --id <pr-id>
+toil bitbucket create-pr --title "..." --source <branch> [--target <branch>] [--description "..."] [--reviewers user1,user2]
+toil bitbucket update-pr --id <pr-id> [--title "..."] [--description "..."] [--reviewers user1,user2]
+toil bitbucket merge-pr --id <pr-id> [--strategy <merge|squash|ff>] [--delete-branch]
+toil bitbucket decline-pr --id <pr-id>
 
 # PR Review / Comments
-pncli bitbucket list-comments --pr <pr-id>
-pncli bitbucket add-comment --pr <pr-id> --body "..."
-pncli bitbucket add-inline-comment --pr <pr-id> --file <path> --line <n> --body "..." [--line-type <ADDED|REMOVED|CONTEXT>]
-pncli bitbucket reply-comment --pr <pr-id> --comment-id <id> --body "..."
-pncli bitbucket resolve-comment --pr <pr-id> --comment-id <id>
-pncli bitbucket delete-comment --pr <pr-id> --comment-id <id>
+toil bitbucket list-comments --pr <pr-id>
+toil bitbucket add-comment --pr <pr-id> --body "..."
+toil bitbucket add-inline-comment --pr <pr-id> --file <path> --line <n> --body "..." [--line-type <ADDED|REMOVED|CONTEXT>]
+toil bitbucket reply-comment --pr <pr-id> --comment-id <id> --body "..."
+toil bitbucket resolve-comment --pr <pr-id> --comment-id <id>
+toil bitbucket delete-comment --pr <pr-id> --comment-id <id>
 
 # PR Diff / Files
-pncli bitbucket diff --pr <pr-id> [--file <path>] [--context-lines <n>]
-pncli bitbucket list-files --pr <pr-id>
+toil bitbucket diff --pr <pr-id> [--file <path>] [--context-lines <n>]
+toil bitbucket list-files --pr <pr-id>
 
 # Approvals
-pncli bitbucket approve --pr <pr-id>
-pncli bitbucket unapprove --pr <pr-id>
-pncli bitbucket needs-work --pr <pr-id>
-pncli bitbucket list-reviewers --pr <pr-id>
+toil bitbucket approve --pr <pr-id>
+toil bitbucket unapprove --pr <pr-id>
+toil bitbucket needs-work --pr <pr-id>
+toil bitbucket list-reviewers --pr <pr-id>
 
 # Build Status
-pncli bitbucket list-builds --pr <pr-id>
-pncli bitbucket get-build-status --commit <sha>
+toil bitbucket list-builds --pr <pr-id>
+toil bitbucket get-build-status --commit <sha>
 ```
 
-For `pncli bitbucket diff`, return the raw unified diff as a string field inside the JSON envelope — don't parse hunks. Agents read unified diff natively.
+For `toil bitbucket diff`, return the raw unified diff as a string field inside the JSON envelope — don't parse hunks. Agents read unified diff natively.
 
 `--target` on `create-pr` should default to the `defaults.bitbucket.targetBranch` from repo config (typically `main`).
 
-### 2c. Wire Up `pncli git current-pr`
+### 2c. Wire Up `toil git current-pr`
 
-Now that Bitbucket is implemented, `pncli git current-pr` should:
+Now that Bitbucket is implemented, `toil git current-pr` should:
 1. Get current branch name
-2. Call `pncli bitbucket list-prs --state OPEN` filtered by source branch
+2. Call `toil bitbucket list-prs --state OPEN` filtered by source branch
 3. Return the matching PR (or null if none)
 
 ### Phase 2 Exit Criteria
 
 - All Bitbucket commands return proper JSON envelopes
 - `--dry-run` prints the request without executing
-- `pncli bitbucket list-prs` returns PRs from a real Bitbucket Server instance
-- `pncli bitbucket diff --pr <id>` returns unified diff in JSON envelope
-- `pncli bitbucket add-inline-comment` successfully posts a comment
-- `pncli git current-pr` finds the PR for the current branch
+- `toil bitbucket list-prs` returns PRs from a real Bitbucket Server instance
+- `toil bitbucket diff --pr <id>` returns unified diff in JSON envelope
+- `toil bitbucket add-inline-comment` successfully posts a comment
+- `toil git current-pr` finds the PR for the current branch
 - Pagination works for large result sets
 - Auth errors return clear JSON error messages
 
@@ -470,19 +470,19 @@ All endpoints use `/rest/api/3/` prefix. Auth is Basic with `email:apiToken`.
 
 Pagination: Jira Cloud uses `startAt` and `maxResults`. Build on the pagination helper from Phase 2 or create a Jira-specific variant.
 
-### 3b. Jira Commands (`pncli jira`)
+### 3b. Jira Commands (`toil jira`)
 
 ```
-pncli jira get-issue --key <issue-key>
-pncli jira create-issue --project <key> --type <Bug|Story|Task> --summary "..." [--description "..."] [--priority <n>] [--assignee <accountId>] [--labels label1,label2]
-pncli jira update-issue --key <issue-key> [--summary "..."] [--description "..."] [--priority <n>] [--assignee <accountId>] [--labels label1,label2]
-pncli jira transition-issue --key <issue-key> --transition <name|id>
-pncli jira list-transitions --key <issue-key>
-pncli jira add-comment --key <issue-key> --body "..."
-pncli jira list-comments --key <issue-key>
-pncli jira search --jql "..." [--max-results <n>]
-pncli jira assign --key <issue-key> --assignee <accountId>
-pncli jira link-issue --key <issue-key> --link-type <n> --target <issue-key>
+toil jira get-issue --key <issue-key>
+toil jira create-issue --project <key> --type <Bug|Story|Task> --summary "..." [--description "..."] [--priority <n>] [--assignee <accountId>] [--labels label1,label2]
+toil jira update-issue --key <issue-key> [--summary "..."] [--description "..."] [--priority <n>] [--assignee <accountId>] [--labels label1,label2]
+toil jira transition-issue --key <issue-key> --transition <name|id>
+toil jira list-transitions --key <issue-key>
+toil jira add-comment --key <issue-key> --body "..."
+toil jira list-comments --key <issue-key>
+toil jira search --jql "..." [--max-results <n>]
+toil jira assign --key <issue-key> --assignee <accountId>
+toil jira link-issue --key <issue-key> --link-type <n> --target <issue-key>
 ```
 
 **Default application from config:**
@@ -494,8 +494,8 @@ pncli jira link-issue --key <issue-key> --link-type <n> --target <issue-key>
 ### Phase 3 Exit Criteria
 
 - All Jira commands return proper JSON envelopes
-- `pncli jira create-issue --summary "test"` uses defaults from repo config for project, type, and priority
-- `pncli jira search --jql "..."` returns paginated results
+- `toil jira create-issue --summary "test"` uses defaults from repo config for project, type, and priority
+- `toil jira search --jql "..."` returns paginated results
 - Config defaults resolve correctly: flag > repo config > global config > error if required and missing
 
 ---
@@ -553,7 +553,7 @@ jobs:
         id: release
         with:
           release-type: node
-          package-name: pncli
+          package-name: toil
 
   publish:
     needs: release-please
@@ -582,14 +582,14 @@ All commits must follow **Conventional Commits**:
 
 ### 4d. npm Setup
 
-Requires an `NPM_TOKEN` secret in the GitHub repo settings. Generate a granular access token on npmjs.com scoped to the `pncli` package with publish permissions.
+Requires an `NPM_TOKEN` secret in the GitHub repo settings. Generate a granular access token on npmjs.com scoped to the `toil` package with publish permissions.
 
 ### Phase 4 Exit Criteria
 
 - PR to `main` triggers CI (typecheck, lint, build)
 - Push to `main` with `fix:` or `feat:` commit triggers release-please to create a release PR
 - Merging the release PR publishes to npm with the correct version
-- `npm install -g pncli` works from the public registry
+- `npm install -g toil` works from the public registry
 
 ---
 
@@ -597,16 +597,16 @@ Requires an `NPM_TOKEN` secret in the GitHub repo settings. Generate a granular 
 
 ### 5a. copilot-instructions.md
 
-Generate a `copilot-instructions.md` file in the project root. This file teaches AI agents how to use pncli:
+Generate a `copilot-instructions.md` file in the project root. This file teaches AI agents how to use toil:
 
 ```markdown
-# pncli — The Paperwork Nightmare CLI
+# toil — The Paperwork Nightmare CLI
 
 > One command does what three meetings couldn't.
 
-## What is pncli?
+## What is toil?
 
-pncli is a CLI tool that provides structured JSON access to Jira, Bitbucket, and local git state. Use it for all interactions with these services. It exists because MCP servers aren't available in this environment — pncli is your agent-friendly shim layer.
+toil is a CLI tool that provides structured JSON access to Jira, Bitbucket, and local git state. Use it for all interactions with these services. It exists because MCP servers aren't available in this environment — toil is your agent-friendly shim layer.
 
 ## Important
 
@@ -620,54 +620,54 @@ pncli is a CLI tool that provides structured JSON access to Jira, Bitbucket, and
 ### Review a Pull Request
 
 1. Find the PR for the current branch:
-   `pncli git current-pr`
+   `toil git current-pr`
 2. Get the full diff:
-   `pncli bitbucket diff --pr <id>`
+   `toil bitbucket diff --pr <id>`
 3. List existing comments:
-   `pncli bitbucket list-comments --pr <id>`
+   `toil bitbucket list-comments --pr <id>`
 4. Add review comments:
-   `pncli bitbucket add-inline-comment --pr <id> --file <path> --line <n> --body "..."`
+   `toil bitbucket add-inline-comment --pr <id> --file <path> --line <n> --body "..."`
 5. Approve or request changes:
-   `pncli bitbucket approve --pr <id>` or `pncli bitbucket needs-work --pr <id>`
+   `toil bitbucket approve --pr <id>` or `toil bitbucket needs-work --pr <id>`
 
 ### Address PR Feedback
 
 1. Get the PR and its comments:
-   `pncli bitbucket get-pr --id <id>`
-   `pncli bitbucket list-comments --pr <id>`
+   `toil bitbucket get-pr --id <id>`
+   `toil bitbucket list-comments --pr <id>`
 2. Check which comments are unresolved (filter JSON where `resolved: false`)
 3. After making code changes, check local state:
-   `pncli git status`
-   `pncli git diff --staged`
+   `toil git status`
+   `toil git diff --staged`
 4. Reply to resolved comments:
-   `pncli bitbucket reply-comment --pr <id> --comment-id <cid> --body "Fixed in <commit>"`
+   `toil bitbucket reply-comment --pr <id> --comment-id <cid> --body "Fixed in <commit>"`
 5. Resolve the comment:
-   `pncli bitbucket resolve-comment --pr <id> --comment-id <cid>`
+   `toil bitbucket resolve-comment --pr <id> --comment-id <cid>`
 
 ### Create a Bug from a PR Review Finding
 
 1. Create the Jira issue:
-   `pncli jira create-issue --project <key> --type Bug --summary "..." --description "Found during PR review of PR-<id>"`
+   `toil jira create-issue --project <key> --type Bug --summary "..." --description "Found during PR review of PR-<id>"`
 2. Link it to the original story if applicable:
-   `pncli jira link-issue --key <new-key> --link-type "is caused by" --target <original-key>`
+   `toil jira link-issue --key <new-key> --link-type "is caused by" --target <original-key>`
 3. Add a PR comment referencing the issue:
-   `pncli bitbucket add-comment --pr <id> --body "Created <new-key> to track this separately"`
+   `toil bitbucket add-comment --pr <id> --body "Created <new-key> to track this separately"`
 
 ### Check Build Status Before Merging
 
 1. Get PR build status:
-   `pncli bitbucket list-builds --pr <id>`
+   `toil bitbucket list-builds --pr <id>`
 2. If all green, merge:
-   `pncli bitbucket merge-pr --id <id> --strategy squash --delete-branch`
+   `toil bitbucket merge-pr --id <id> --strategy squash --delete-branch`
 
 ### Daily Standup Prep
 
 1. Get your open PRs:
-   `pncli bitbucket list-prs --state OPEN --author <your-username>`
+   `toil bitbucket list-prs --state OPEN --author <your-username>`
 2. Get your assigned Jira issues:
-   `pncli jira search --jql "assignee = currentUser() AND status != Done ORDER BY priority DESC"`
+   `toil jira search --jql "assignee = currentUser() AND status != Done ORDER BY priority DESC"`
 3. Check recent commits:
-   `pncli git log --count 5`
+   `toil git log --count 5`
 
 ## Command Reference
 
@@ -692,43 +692,43 @@ Always check `ok` before accessing `data`.
 ### 5b. README.md
 
 ```markdown
-# pncli — The Paperwork Nightmare CLI
+# toil — The Paperwork Nightmare CLI
 
 > One command does what three meetings couldn't.
 
-pncli gives AI coding agents (and humans) structured CLI access to Jira Data Cloud and Bitbucket Server. No MCP servers required. No meetings to schedule. No forms to fill out.
+toil gives AI coding agents (and humans) structured CLI access to Jira Data Cloud and Bitbucket Server. No MCP servers required. No meetings to schedule. No forms to fill out.
 
 ## Why?
 
-Your org blocked MCP. Your agents still need to review PRs, create issues, and manage code reviews. pncli is the shim layer that makes it work — one `npm install` and you're cutting through red tape.
+Your org blocked MCP. Your agents still need to review PRs, create issues, and manage code reviews. toil is the shim layer that makes it work — one `npm install` and you're cutting through red tape.
 
 ## Install
 
 \`\`\`bash
-npm install -g pncli
+npm install -g toil
 \`\`\`
 
 ## Quick Start
 
 \`\`\`bash
 # Configure your global auth
-pncli config init
+toil config init
 
 # Add repo-level defaults (check this into git)
-pncli config init --repo
+toil config init --repo
 
 # Review the PR for your current branch
-pncli git current-pr
-pncli bitbucket diff --pr 42
-pncli bitbucket add-inline-comment --pr 42 --file src/app.ts --line 15 --body "This needs a null check"
+toil git current-pr
+toil bitbucket diff --pr 42
+toil bitbucket add-inline-comment --pr 42 --file src/app.ts --line 15 --body "This needs a null check"
 
 # Create a Jira issue (uses defaults from .pncli.json)
-pncli jira create-issue --summary "Missing null check in app.ts"
+toil jira create-issue --summary "Missing null check in app.ts"
 \`\`\`
 
 ## Configuration
 
-pncli uses a three-layer config system (highest priority wins):
+toil uses a three-layer config system (highest priority wins):
 
 | Layer | File | Contains | In Git? |
 |-------|------|----------|---------|
@@ -738,7 +738,7 @@ pncli uses a three-layer config system (highest priority wins):
 
 ## For AI Agents
 
-pncli is designed agent-first:
+toil is designed agent-first:
 - Every command returns structured JSON to stdout
 - Errors are JSON too — always check `"ok"`
 - `--dry-run` lets agents preview before executing
@@ -767,25 +767,25 @@ This project uses Conventional Commits for automatic versioning:
 
 - `copilot-instructions.md` is complete with all commands and workflows
 - `README.md` documents install, config, and usage
-- An agent (Claude Code) can read `copilot-instructions.md` and successfully execute a PR review workflow using only `pncli` commands
+- An agent (Claude Code) can read `copilot-instructions.md` and successfully execute a PR review workflow using only `toil` commands
 
 ---
 
 ## Future Phases (Not Yet — Just Notes)
 
 ### Phase 6: Confluence Integration
-- `pncli confluence` commands for reading/creating/updating pages
+- `toil confluence` commands for reading/creating/updating pages
 - Useful for agents that need to update docs after code changes
 
 ### Phase 7: SonarQube Integration
-- `pncli sonar` commands for checking quality gate status, fetching issues
+- `toil sonar` commands for checking quality gate status, fetching issues
 - Useful for pre-merge quality checks
 
 ### Phase 8: Artifactory Integration
-- `pncli artifactory` commands for checking package versions, promoting builds
+- `toil artifactory` commands for checking package versions, promoting builds
 
 ### Phase 9: Config Generation
-- `pncli config generate` — scaffolds a `.pncli.json` template with sensible defaults detected from the repo
+- `toil config generate` — scaffolds a `.pncli.json` template with sensible defaults detected from the repo
 - Infer Jira project key from branch naming conventions
 - Infer target branch from default branch
 - Detect Bitbucket project/repo from remotes
@@ -797,8 +797,8 @@ This project uses Conventional Commits for automatic versioning:
 - Use `child_process.execSync` for git commands, not `child_process.exec`. Synchronous is fine for a CLI.
 - For Windows compatibility: use `path.join` everywhere, never hardcode `/`. Use `os.homedir()` for `~`.
 - Bitbucket Server API uses 1-indexed pagination with `start` and `limit` params. Jira Cloud uses `startAt` and `maxResults`.
-- For `pncli bitbucket diff`, return the raw unified diff as a string field inside the JSON envelope — don't try to parse hunks into structured data. Agents can read unified diff natively.
-- For `pncli git diff`, DO parse into structured JSON: `{ files: [{ path, hunks: [{ oldStart, newStart, lines: [] }] }] }` — this is more useful for agents than raw diff when working with local changes.
+- For `toil bitbucket diff`, return the raw unified diff as a string field inside the JSON envelope — don't try to parse hunks into structured data. Agents can read unified diff natively.
+- For `toil git diff`, DO parse into structured JSON: `{ files: [{ path, hunks: [{ oldStart, newStart, lines: [] }] }] }` — this is more useful for agents than raw diff when working with local changes.
 - All Bitbucket Server REST endpoints are prefixed with `/rest/api/1.0/`
 - All Jira Cloud REST endpoints are prefixed with `/rest/api/3/`
 - Implement proper pagination helpers in `lib/http.ts` that can be used by any service client
@@ -815,7 +815,7 @@ This project uses Conventional Commits for automatic versioning:
 ## CLI Global Flags
 
 ```
-pncli <service> <action> [flags]
+toil <service> <action> [flags]
 
   --pretty          Human-readable formatted output (default: compact JSON)
   --verbose         Include full API response metadata

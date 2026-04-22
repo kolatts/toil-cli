@@ -1,7 +1,7 @@
-# pncli GitHub Pages — Build Plan
+# toil GitHub Pages — Build Plan
 
 ## Context
-pncli needs a public-facing site that (a) shows off what the CLI does, (b) stays in sync with every release via `CHANGELOG.md`, and (c) collects bug reports and feature requests from users who don't have a GitHub account, forwarding them through an Azure Function (C# .NET 8 isolated worker) that files issues on `kolatts/pncli`. The site lives in `website/` alongside the CLI code so `CHANGELOG.md` is readable from disk; the function and its provisioning script live in `functions/` and `infra/` in the same repo. Infra is managed by a small `az` CLI script — no Bicep — because this is a single, simple Function app. The work is broken into five phases so a placeholder deploy hits production Pages in Phase 1, before any real content lands.
+toil needs a public-facing site that (a) shows off what the CLI does, (b) stays in sync with every release via `CHANGELOG.md`, and (c) collects bug reports and feature requests from users who don't have a GitHub account, forwarding them through an Azure Function (C# .NET 8 isolated worker) that files issues on `kolatts/pncli`. The site lives in `website/` alongside the CLI code so `CHANGELOG.md` is readable from disk; the function and its provisioning script live in `functions/` and `infra/` in the same repo. Infra is managed by a small `az` CLI script — no Bicep — because this is a single, simple Function app. The work is broken into five phases so a placeholder deploy hits production Pages in Phase 1, before any real content lands.
 
 ## Stack
 - **Astro 5** + `@astrojs/mdx` + Content Collections (Zod-typed frontmatter)
@@ -9,7 +9,7 @@ pncli needs a public-facing site that (a) shows off what the CLI does, (b) stays
 - **No UI framework** — Astro components only, zero client JS by default
 - **Shiki** (built into Astro) with `github-light`
 - **Deploy**: GitHub Actions → Pages via `withastro/action@v3`. `site: "https://kolatts.github.io"`, `base: "/pncli/"`
-- **Site location**: `website/` subfolder of the pncli monorepo (not a separate repo)
+- **Site location**: `website/` subfolder of the toil monorepo (not a separate repo)
 
 ## Design tokens
 Coral `#FF5C39`, violet `#7C5CFF`, cream `#FFFBF5`, ink `#1A1625`. Bricolage Grotesque (display) + Inter (body) + JetBrains Mono (code), self-hosted via `@fontsource-variable` packages — no Google Fonts request.
@@ -20,7 +20,7 @@ All under `plans/github-pages/` today; copied into `website/src/assets/` during 
 | File | Used on |
 |---|---|
 | `hero.png` | Homepage hero |
-| `3-meetings.png` | "Why pncli" headline card (echoes the tagline) |
+| `3-meetings.png` | "Why toil" headline card (echoes the tagline) |
 | `tools.png` | ServiceGrid background flourish |
 | `monster.png` | Playful mascot in footer / 404 companion |
 | `404.png` | 404 page art |
@@ -29,7 +29,7 @@ All under `plans/github-pages/` today; copied into `website/src/assets/` during 
 
 ## Project layout
 ```
-pncli/
+toil/
 ├── website/                           # Astro site
 │   ├── astro.config.mjs
 │   ├── tailwind.config.mjs
@@ -86,7 +86,7 @@ pncli/
 5. Add design tokens to `tailwind.config.mjs` under `theme.extend.colors` (coral/violet/cream/ink) and `fontFamily` (`display`, `sans`, `mono`).
 6. Copy `plans/github-pages/*.png` → `website/src/assets/` (keep originals in `plans/` as the source of truth).
 7. Write `src/layouts/Base.astro`, `src/components/Nav.astro`, `src/components/Footer.astro`, and `src/styles/global.css` importing the three font packages.
-8. Placeholder `index.astro`: "pncli — coming soon" + the hero image, just enough to prove the build.
+8. Placeholder `index.astro`: "toil — coming soon" + the hero image, just enough to prove the build.
 9. Add `.github/workflows/pages-deploy.yml`:
    - `on: push: branches: [main], paths: [website/**, CHANGELOG.md]` + `workflow_dispatch`.
    - Uses `withastro/action@v3` with `path: website`, Node 20, then `actions/deploy-pages@v4`.
@@ -104,7 +104,7 @@ pncli/
 **Components & content**
 - **`Hero.astro`** — `hero.png` on cream, headline pulled from `README.md:5` ("One command does what three meetings couldn't"), subhead from `README.md:7`, primary CTA to install tabs, secondary to `/changelog`.
 - **`CodeTabs.astro`** — three-tab widget for `npm i -g @kolatts/pncli` / `pnpm add -g @kolatts/pncli` / `yarn global add @kolatts/pncli`. Tabs use `aria-selected` + `role="tab"`, inline script ~20 lines.
-- **"Why pncli" three-card row** — uses `3-meetings.png` on the headline card; body text summarizes the mission statement at `README.md:7–11`.
+- **"Why toil" three-card row** — uses `3-meetings.png` on the headline card; body text summarizes the mission statement at `README.md:7–11`.
 - **`ServiceGrid.astro`** — tiles for Git, Jira, Bitbucket, Confluence, SonarQube, SDElements, Azure DevOps (from `README.md:81–91`), plus "coming soon" badges for Artifactory and Jenkins. `tools.png` as the section background flourish.
 - **"For AI agents" section** — quotes the four bullets verbatim from `README.md:55–62` (structured JSON, `ok` field, `--dry-run`, `copilot-instructions.md`).
 - **Latest-3 changelog teaser** — stub in Phase 2 with hardcoded content, wired up in Phase 3.
@@ -166,9 +166,9 @@ A bash script that's safe to re-run. Variables at the top, each `az` command ide
 #!/usr/bin/env bash
 set -euo pipefail
 
-RG="${RG:-rg-pncli-site}"
+RG="${RG:-rg-toil-site}"
 LOC="${LOC:-eastus2}"
-PREFIX="${PREFIX:-pncli}"
+PREFIX="${PREFIX:-toil}"
 ENV="${ENV:-prod}"
 
 STORAGE="${PREFIX}${ENV}stg$(echo -n "$RG" | shasum | head -c 6)"   # globally unique
@@ -224,7 +224,7 @@ echo "RG=$RG"
   - **Validation**: `Kind ∈ {"bug","feature"}`, `Title` 1–120 chars, `Body` required. If `Hp` non-empty, return `200 OK` silently with an empty body so bots don't retry.
   - **Origin check**: reject requests whose `Origin` header isn't `ALLOWED_ORIGIN` — belt-and-braces alongside CORS.
   - **Per-IP rate limit**: simple token bucket in a static `ConcurrentDictionary<string, (int tokens, DateTimeOffset lastRefill)>` keyed on `X-Forwarded-For`. Cold starts reset it; that's fine for a starter. If abuse shows up, upgrade to Azure Table Storage.
-  - **GitHub call**: `Octokit.GitHubClient` authenticated with PAT from `GITHUB_TOKEN`. `Issues.Create("kolatts", "pncli", new NewIssue(title) { Body = body, Labels = { "from-website", kind=="bug"?"bug":"enhancement" } })`. If `Version` is set, prefix the title with `Re: v{Version} — `.
+  - **GitHub call**: `Octokit.GitHubClient` authenticated with PAT from `GITHUB_TOKEN`. `Issues.Create("kolatts", "toil", new NewIssue(title) { Body = body, Labels = { "from-website", kind=="bug"?"bug":"enhancement" } })`. If `Version` is set, prefix the title with `Re: v{Version} — `.
   - **Response**: `{ ok: true, issueUrl }` on success (201 Created), `{ ok: false, error }` on validation failure (400), generic 500 with an incident id on unhandled exceptions.
 - **`host.json`** — default extension bundle, log levels.
 - **`local.settings.json.example`** — template with `GITHUB_TOKEN`, `GITHUB_REPO`, `ALLOWED_ORIGIN` placeholders; real `local.settings.json` is gitignored.
@@ -247,10 +247,10 @@ echo "RG=$RG"
 2. Create a fine-grained GitHub PAT scoped to `kolatts/pncli` with `issues:write`. Set it on the function app once (not via the script, since it's a secret):
    ```
    az functionapp config appsettings set \
-     -n pncli-prod-feedback -g rg-pncli-site \
+     -n toil-prod-feedback -g rg-toil-site \
      --settings GITHUB_TOKEN=<pat>
    ```
-3. Create an Entra ID app registration with a federated credential for this repo (subject `repo:kolatts/pncli:ref:refs/heads/main`), grant it `Contributor` on `rg-pncli-site`, set `AZURE_CLIENT_ID` / `AZURE_TENANT_ID` / `AZURE_SUBSCRIPTION_ID` as repo variables.
+3. Create an Entra ID app registration with a federated credential for this repo (subject `repo:kolatts/pncli:ref:refs/heads/main`), grant it `Contributor` on `rg-toil-site`, set `AZURE_CLIENT_ID` / `AZURE_TENANT_ID` / `AZURE_SUBSCRIPTION_ID` as repo variables.
 
 ### Verification
 
@@ -302,5 +302,5 @@ Astro's "zero JS by default, opt into islands" model will feel foreign coming fr
 
 ## Open decisions
 - Is `website/` the right subfolder name, or do you prefer `site/` / `docs/`? `site/` Please
-- Azure resource group name, region, and naming prefix — defaulting to `rg-pncli-site` / `eastus2` / `pncli-prod-feedback` unless told otherwise.
+- Azure resource group name, region, and naming prefix — defaulting to `rg-toil-site` / `eastus2` / `toil-prod-feedback` unless told otherwise.
 - `GITHUB_TOKEN` is set manually on the function app via the one-off `az` command in `infra/README.md` — confirm you'd rather do that than wire a Key Vault reference. YES
