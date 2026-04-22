@@ -1,10 +1,10 @@
-# pncli — The Paperwork Nightmare CLI
+# toil — The Paperwork Nightmare CLI
 
 > One command does what three meetings couldn't.
 
-## What is pncli?
+## What is toil?
 
-pncli is a CLI tool that provides structured JSON access to Jira, Bitbucket, Confluence, SonarQube, SDElements, and local git state. Use it for all interactions with these services. It exists because MCP servers aren't available in this environment — pncli is your agent-friendly shim layer.
+toil is a CLI tool that provides structured JSON access to Jira, Bitbucket, Confluence, SonarQube, SDElements, and local git state. Use it for all interactions with these services. It exists because MCP servers aren't available in this environment — toil is your agent-friendly shim layer.
 
 ## Important
 
@@ -17,93 +17,93 @@ pncli is a CLI tool that provides structured JSON access to Jira, Bitbucket, Con
 
 Before running provider-specific commands, ask the user which tools this repository uses:
 
-1. **Work item tracking:** "Does this repo use **Jira** or **Azure DevOps** for work items and tickets?" — this determines whether to use `pncli jira ...` or `pncli ado work ...` commands.
-2. **Source control:** "Does this repo use **Bitbucket** or **Azure DevOps** for pull requests and code review?" — this determines whether to use `pncli bitbucket ...` or `pncli ado repo ...` commands.
+1. **Work item tracking:** "Does this repo use **Jira** or **Azure DevOps** for work items and tickets?" — this determines whether to use `toil jira ...` or `toil ado work ...` commands.
+2. **Source control:** "Does this repo use **Bitbucket** or **Azure DevOps** for pull requests and code review?" — this determines whether to use `toil bitbucket ...` or `toil ado repo ...` commands.
 
 Cache the answers for the session. If the user doesn't know, run `git remote -v` — if a URL contains `/_git/` it's Azure DevOps; if it contains `/scm/` it's Bitbucket.
 
 ## Installing Skills
 
-pncli ships with Claude Code skills — step-by-step workflow guides that agents can follow. To install them into your repo:
+toil ships with Claude Code skills — step-by-step workflow guides that agents can follow. To install them into your repo:
 
 ```
-pncli skills install
+toil skills install
 ```
 
-This downloads the latest pncli skills from GitHub. Default installs to `.agents/skills/` (GitHub Copilot). For Claude Code, add `--agent claude-code`. For user-scope, add `--scope user`. Only pncli-managed skills are replaced — any custom skills you've added are left untouched.
+This downloads the latest toil skills from GitHub. Default installs to `.agents/skills/` (GitHub Copilot). For Claude Code, add `--agent claude-code`. For user-scope, add `--scope user`. Only toil-managed skills are replaced — any custom skills you've added are left untouched.
 
 To see what's installed locally:
 
 ```
-pncli skills list
+toil skills list
 ```
 
 ## Common Workflows
 
-> These workflows are also available as skills — run `pncli skills install` (Copilot default) or `pncli skills install --agent claude-code` (Claude Code) to download them into your repo. Add `--scope user` for global access.
+> These workflows are also available as skills — run `toil skills install` (Copilot default) or `toil skills install --agent claude-code` (Claude Code) to download them into your repo. Add `--scope user` for global access.
 
 ### Review a Pull Request
 
 1. Find the PR for the current branch:
-   `pncli git current-pr`
+   `toil git current-pr`
 2. Get the full diff:
-   `pncli bitbucket diff --pr <id>`
+   `toil bitbucket diff --pr <id>`
 3. List existing comments:
-   `pncli bitbucket list-comments --pr <id>`
+   `toil bitbucket list-comments --pr <id>`
 4. Add review comments:
-   `pncli bitbucket add-inline-comment --pr <id> --file <path> --line <n> --body "..."`
+   `toil bitbucket add-inline-comment --pr <id> --file <path> --line <n> --body "..."`
 5. Approve or request changes:
-   `pncli bitbucket approve --pr <id>` or `pncli bitbucket needs-work --pr <id>`
+   `toil bitbucket approve --pr <id>` or `toil bitbucket needs-work --pr <id>`
 
 ### Address PR Feedback
 
 1. Get the PR and its comments:
-   `pncli bitbucket get-pr --id <id>`
-   `pncli bitbucket list-comments --pr <id>`
+   `toil bitbucket get-pr --id <id>`
+   `toil bitbucket list-comments --pr <id>`
 2. Check which comments are unresolved (filter JSON where `resolved: false`)
 3. After making code changes, check local state:
-   `pncli git status`
-   `pncli git diff --staged`
+   `toil git status`
+   `toil git diff --staged`
 4. Reply to resolved comments:
-   `pncli bitbucket reply-comment --pr <id> --comment-id <cid> --body "Fixed in <commit>"`
+   `toil bitbucket reply-comment --pr <id> --comment-id <cid> --body "Fixed in <commit>"`
 5. Resolve the comment:
-   `pncli bitbucket resolve-comment --pr <id> --comment-id <cid>`
+   `toil bitbucket resolve-comment --pr <id> --comment-id <cid>`
 
 ### Create a Bug from a PR Review Finding
 
 1. Create the Jira issue:
-   `pncli jira create-issue --project <key> --type Bug --summary "..." --description "Found during PR review of PR-<id>"`
+   `toil jira create-issue --project <key> --type Bug --summary "..." --description "Found during PR review of PR-<id>"`
 2. Link it to the original story if applicable:
-   `pncli jira link-issue --key <new-key> --link-type "is caused by" --target <original-key>`
+   `toil jira link-issue --key <new-key> --link-type "is caused by" --target <original-key>`
 3. Add a PR comment referencing the issue:
-   `pncli bitbucket add-comment --pr <id> --body "Created <new-key> to track this separately"`
+   `toil bitbucket add-comment --pr <id> --body "Created <new-key> to track this separately"`
 
 ### Pre-Merge Quality Check
 
 1. Check quality gate status for the current branch:
-   `pncli sonar quality-gate --branch <branch-name>`
+   `toil sonar quality-gate --branch <branch-name>`
 2. If gate fails, inspect which issues are blocking:
-   `pncli sonar issues --types BUG,VULNERABILITY --statuses OPEN --branch <branch-name>`
+   `toil sonar issues --types BUG,VULNERABILITY --statuses OPEN --branch <branch-name>`
 3. Check coverage and key metrics:
-   `pncli sonar measures --branch <branch-name>`
+   `toil sonar measures --branch <branch-name>`
 4. Review security hotspots that need attention:
-   `pncli sonar hotspots --status TO_REVIEW --branch <branch-name>`
+   `toil sonar hotspots --status TO_REVIEW --branch <branch-name>`
 
 ### Check Build Status Before Merging
 
 1. Get PR build status:
-   `pncli bitbucket list-builds --pr <id>`
+   `toil bitbucket list-builds --pr <id>`
 2. If all green, merge:
-   `pncli bitbucket merge-pr --id <id> --strategy squash --delete-branch`
+   `toil bitbucket merge-pr --id <id> --strategy squash --delete-branch`
 
 ### Daily Standup Prep
 
 1. Get your open PRs:
-   `pncli bitbucket list-prs --state OPEN --author <your-username>`
+   `toil bitbucket list-prs --state OPEN --author <your-username>`
 2. Get your assigned Jira issues:
-   `pncli jira search --jql "assignee = currentUser() AND status != Done ORDER BY priority DESC"`
+   `toil jira search --jql "assignee = currentUser() AND status != Done ORDER BY priority DESC"`
 3. Check recent commits:
-   `pncli git log --count 5`
+   `toil git log --count 5`
 
 <!-- COMMAND-REFERENCE:START -->
 ## Command Reference
@@ -111,28 +111,28 @@ pncli skills list
 ### Git
 
 ```
-pncli git status
+toil git status
 
-pncli git diff
+toil git diff
   --staged       Show staged changes only
   --file <path>  Limit diff to a specific file
 
-pncli git log
+toil git log
   --count <n>     Number of commits to show (default: "10")
   --since <date>  Show commits since date (e.g. "2 weeks ago")
 
-pncli git branch
+toil git branch
 
-pncli git current-pr
+toil git current-pr
 ```
 
 ### Jira
 
 ```
-pncli jira get-issue
+toil jira get-issue
   --key <issue-key>  Issue key (e.g. PROJ-123)
 
-pncli jira create-issue
+toil jira create-issue
   --project <key>         Project key
   --type <type>           Issue type (Bug, Story, Task, ...)
   --summary <text>        Issue summary
@@ -142,7 +142,7 @@ pncli jira create-issue
   --labels <labels>       Comma-separated labels
   --field <Name=value>    Custom field value (repeatable) (default: [])
 
-pncli jira update-issue
+toil jira update-issue
   --key <issue-key>       Issue key
   --summary <text>        New summary
   --description <text>    New description
@@ -151,34 +151,34 @@ pncli jira update-issue
   --labels <labels>       Comma-separated labels
   --field <Name=value>    Custom field value (repeatable) (default: [])
 
-pncli jira transition-issue
+toil jira transition-issue
   --key <issue-key>          Issue key
   --transition <name-or-id>  Transition name or ID
 
-pncli jira list-transitions
+toil jira list-transitions
   --key <issue-key>  Issue key
 
-pncli jira add-comment
+toil jira add-comment
   --key <issue-key>  Issue key
   --body <text>      Comment text
 
-pncli jira list-comments
+toil jira list-comments
   --key <issue-key>  Issue key
 
-pncli jira search
+toil jira search
   --jql <query>      JQL query string
   --max-results <n>  Maximum number of results
 
-pncli jira assign
+toil jira assign
   --key <issue-key>       Issue key
   --assignee <accountId>  Assignee account ID
 
-pncli jira link-issue
+toil jira link-issue
   --key <issue-key>     Source issue key
   --link-type <type>    Link type name or ID
   --target <issue-key>  Target issue key
 
-pncli jira fields
+toil jira fields
   --discover     Fetch field metadata from Jira API
   --custom-only  Show only custom fields (requires --discover)
 ```
@@ -186,124 +186,124 @@ pncli jira fields
 ### Bitbucket
 
 ```
-pncli bitbucket list-prs
+toil bitbucket list-prs
   --state <state>        PR state: OPEN|MERGED|DECLINED|ALL (default: "OPEN")
   --author <username>    Filter by author username
   --reviewer <username>  Filter by reviewer username
 
-pncli bitbucket get-pr
+toil bitbucket get-pr
   --id <pr-id>  Pull request ID
 
-pncli bitbucket create-pr
+toil bitbucket create-pr
   --title <title>       PR title
   --source <branch>     Source branch
   --target <branch>     Target branch (defaults to config)
   --description <desc>  PR description
   --reviewers <users>   Comma-separated reviewer usernames
 
-pncli bitbucket update-pr
+toil bitbucket update-pr
   --id <pr-id>          Pull request ID
   --title <title>       New title
   --description <desc>  New description
   --reviewers <users>   Comma-separated reviewer usernames
 
-pncli bitbucket merge-pr
+toil bitbucket merge-pr
   --id <pr-id>           Pull request ID
   --strategy <strategy>  Merge strategy: merge|squash|ff
   --delete-branch        Delete source branch after merge
 
-pncli bitbucket decline-pr
+toil bitbucket decline-pr
   --id <pr-id>  Pull request ID
 
-pncli bitbucket list-comments
+toil bitbucket list-comments
   --pr <pr-id>       Pull request ID
   --no-with-replies  Exclude replies; return top-level comments only
   --inline-only      Return only inline file comments
   --general-only     Return only general (non-inline) PR comments
 
-pncli bitbucket add-comment
+toil bitbucket add-comment
   --pr <pr-id>   Pull request ID
   --body <text>  Comment text
 
-pncli bitbucket add-inline-comment
+toil bitbucket add-inline-comment
   --pr <pr-id>        Pull request ID
   --file <path>       File path
   --line <n>          Line number
   --body <text>       Comment text
   --line-type <type>  Line type: ADDED|REMOVED|CONTEXT (default: "ADDED")
 
-pncli bitbucket reply-comment
+toil bitbucket reply-comment
   --pr <pr-id>       Pull request ID
   --comment-id <id>  Comment ID to reply to
   --body <text>      Reply text
 
-pncli bitbucket resolve-comment
+toil bitbucket resolve-comment
   --pr <pr-id>       Pull request ID
   --comment-id <id>  Comment ID
   --version <n>      Comment version (default: "0")
 
-pncli bitbucket delete-comment
+toil bitbucket delete-comment
   --pr <pr-id>       Pull request ID
   --comment-id <id>  Comment ID
   --version <n>      Comment version (default: "0")
 
-pncli bitbucket diff
+toil bitbucket diff
   --pr <pr-id>         Pull request ID
   --file <path>        Limit diff to a specific file
   --context-lines <n>  Lines of context around changes
 
-pncli bitbucket list-files
+toil bitbucket list-files
   --pr <pr-id>  Pull request ID
 
-pncli bitbucket approve
+toil bitbucket approve
   --pr <pr-id>  Pull request ID
 
-pncli bitbucket unapprove
+toil bitbucket unapprove
   --pr <pr-id>  Pull request ID
 
-pncli bitbucket needs-work
+toil bitbucket needs-work
   --pr <pr-id>  Pull request ID
 
-pncli bitbucket list-reviewers
+toil bitbucket list-reviewers
   --pr <pr-id>  Pull request ID
 
-pncli bitbucket list-builds
+toil bitbucket list-builds
   --pr <pr-id>  Pull request ID
 
-pncli bitbucket get-build-status
+toil bitbucket get-build-status
   --commit <sha>  Commit SHA
 ```
 
 ### Confluence
 
 ```
-pncli confluence get-page
+toil confluence get-page
   --id <page-id>     Page ID
   --expand <fields>  Comma-separated fields to expand (default:
   "body.storage,version,space,ancestors")
 
-pncli confluence get-page-by-title
+toil confluence get-page-by-title
   --space <key>    Space key
   --title <title>  Page title
 
-pncli confluence list-pages
+toil confluence list-pages
   --space <key>  Space key
   --limit <n>    Max results per page (default: all)
   --start <n>    Offset for first result
 
-pncli confluence get-page-children
+toil confluence get-page-children
   --id <page-id>  Parent page ID
 
-pncli confluence get-labels
+toil confluence get-labels
   --id <page-id>  Page ID
 
-pncli confluence search
+toil confluence search
   --cql <query>      CQL query string (e.g. "space=PROJ AND type=page")
   --limit <n>        Maximum number of results (default: "25")
   --start <n>        Offset for first result (default: "0")
   --expand <fields>  Comma-separated fields to expand
 
-pncli confluence create-page
+toil confluence create-page
   --space <key>              Space key
   --title <title>            Page title
   --body <html>              Page body (storage format HTML)
@@ -311,7 +311,7 @@ pncli confluence create-page
   --representation <format>  Body format: storage (default) or wiki (default:
   "storage")
 
-pncli confluence update-page
+toil confluence update-page
   --id <page-id>             Page ID
   --title <title>            New page title
   --body <html>              New page body (storage format HTML)
@@ -320,46 +320,46 @@ pncli confluence update-page
   --representation <format>  Body format: storage (default) or wiki (default:
   "storage")
 
-pncli confluence delete-page
+toil confluence delete-page
   --id <page-id>  Page ID
 
-pncli confluence list-comments
+toil confluence list-comments
   --id <page-id>  Page ID
 
-pncli confluence add-comment
+toil confluence add-comment
   --id <page-id>             Page ID
   --body <text>              Comment body (storage format HTML)
   --representation <format>  Body format: storage (default) or wiki (default:
   "storage")
 
-pncli confluence add-label
+toil confluence add-label
   --id <page-id>    Page ID
   --labels <names>  Comma-separated label names
 
-pncli confluence remove-label
+toil confluence remove-label
   --id <page-id>  Page ID
   --label <name>  Label name to remove
 
-pncli confluence list-spaces
+toil confluence list-spaces
   --type <type>  Space type: global or personal
   --limit <n>    Max results (default: all)
 
-pncli confluence get-space
+toil confluence get-space
   --key <space-key>  Space key
 
-pncli confluence list-attachments
+toil confluence list-attachments
   --id <page-id>  Page ID
 ```
 
 ### Sonar
 
 ```
-pncli sonar quality-gate
+toil sonar quality-gate
   --project <key>  SonarQube project key (or set defaults.sonar.project in
   config)
   --branch <name>  Branch name
 
-pncli sonar issues
+toil sonar issues
   --project <key>      SonarQube project key (or set defaults.sonar.project in
   config)
   --severities <list>  Filter by severity: BLOCKER,CRITICAL,MAJOR,MINOR,INFO
@@ -374,20 +374,20 @@ pncli sonar issues
   --page-size <n>      Results per page (max 500) (default: "100")
   --all                Fetch all pages (ignores --page/--page-size)
 
-pncli sonar measures
+toil sonar measures
   --project <key>   SonarQube project key (or set defaults.sonar.project in
   config)
   --metrics <list>  Comma-separated metric keys (default:
   "coverage,duplicated_lines_density,bugs,vulnerabilities,code_smells,sqale_rating,reliability_rating,security_rating,ncloc")
   --branch <name>   Branch name
 
-pncli sonar projects
+toil sonar projects
   --query <text>   Search query
   --page <n>       Page number (1-based) (default: "1")
   --page-size <n>  Results per page (default: "100")
   --all            Fetch all pages
 
-pncli sonar hotspots
+toil sonar hotspots
   --project <key>      SonarQube project key (or set defaults.sonar.project in
   config)
   --status <status>    Filter: TO_REVIEW or REVIEWED
@@ -401,11 +401,11 @@ pncli sonar hotspots
 ### Sde
 
 ```
-pncli sde server-info
+toil sde server-info
 
-pncli sde whoami
+toil sde whoami
 
-pncli sde users
+toil sde users
   --email <email>      Filter by email address
   --first-name <name>  Filter by first name
   --last-name <name>   Filter by last name
@@ -414,7 +414,7 @@ pncli sde users
   --page-size <n>      Results per page (default: "100")
   --all                Fetch all pages
 
-pncli sde projects
+toil sde projects
   --name <name>       Filter by project name
   --search <text>     Text search on name and profile
   --active <val>      Filter by active status: true, false, or all
@@ -428,14 +428,14 @@ pncli sde projects
   --page-size <n>     Results per page (default: "100")
   --all               Fetch all pages
 
-pncli sde project
+toil sde project
   --id <id>           Project ID (or set defaults.sde.project in config)
   --expand <fields>   Expand nested fields (comma-separated):
   application,business_unit,creator
   --include <fields>  Include extra fields (comma-separated):
   task_counts,permissions
 
-pncli sde tasks
+toil sde tasks
   --project <id>         Project ID (or set defaults.sde.project in config)
   --phase <slug>         Filter by phase slug (e.g. development,
   architecture-design)
@@ -455,7 +455,7 @@ pncli sde tasks
   --page-size <n>        Results per page (default: "100")
   --all                  Fetch all pages
 
-pncli sde task
+toil sde task
   --project <id>      Project ID (or set defaults.sde.project in config)
   --task <id>         Task ID (e.g. T21)
   --expand <fields>   Expand nested fields (comma-separated):
@@ -463,7 +463,7 @@ pncli sde task
   --include <fields>  Include extra fields (comma-separated):
   how_tos,last_note,references
 
-pncli sde threats
+toil sde threats
   --project <id>       Project ID (or set defaults.sde.project in config)
   --severity <n>       Filter by severity (1-10)
   --search <text>      Full-text search on title and threat ID
@@ -479,97 +479,97 @@ pncli sde threats
 ### Deps
 
 ```
-pncli deps frisk
+toil deps frisk
   --ecosystem <ecosystem>  Filter to one ecosystem: npm, nuget, maven, all
   (default: "all")
   --direct-only            Only scan direct dependencies (default: include
   transitive) (default: false)
   --include-dev            Include dev/test dependencies (default: false)
 
-pncli deps scan
+toil deps scan
   --ecosystem <ecosystem>  Filter to one ecosystem: npm, nuget, maven, all
   (default: "all")
   --include-transitive     Include transitive dependencies (default: false)
   --include-dev            Include dev/test dependencies (default: false)
 
-pncli deps diff
+toil deps diff
   --from <ref>             Base git ref (commit, tag, or branch)
   --to <ref>               Target git ref (default: working tree)
   --ecosystem <ecosystem>  Filter to one ecosystem: npm, nuget, maven, all
   (default: "all")
   --include-dev            Include dev/test dependencies (default: false)
 
-pncli deps outdated
+toil deps outdated
   --ecosystem <ecosystem>  Filter to one ecosystem: npm, nuget, maven, all
   (default: "all")
   --major                  Only show major version bumps
   --minor                  Only show minor version bumps or higher
   --patch                  Only show patch version bumps or higher
 
-pncli deps license-check
+toil deps license-check
   --ecosystem <ecosystem>  Filter to one ecosystem: npm, nuget, maven, all
   (default: "all")
   --include-dev            Include dev/test dependencies (default: false)
 
-pncli deps connectivity
+toil deps connectivity
 ```
 
 ### Config
 
 ```
-pncli config init
+toil config init
   --repo      Write repo config (.pncli.json) instead of global config
 
-pncli config show
+toil config show
 
-pncli config set
+toil config set
   --repo      Write to repo config (.pncli.json) instead of global config
 
-pncli config test
+toil config test
 
-pncli config check
+toil config check
 ```
 
 ### Ado
 
 ```
-pncli ado whoami
+toil ado whoami
 
-pncli ado connection-data
+toil ado connection-data
 
-pncli ado project
+toil ado project
 
-pncli ado work
+toil ado work
 
-pncli ado repo
+toil ado repo
 
-pncli ado pipeline
+toil ado pipeline
 ```
 
 ### Jenkins
 
 ```
-pncli jenkins pipeline list
+toil jenkins pipeline list
 
-pncli jenkins pipeline get
+toil jenkins pipeline get
   --name <job>         (required) Job name
 
-pncli jenkins pipeline run
+toil jenkins pipeline run
   --name <job>         (required) Job name
   --parameter <k=v>    Build parameter in key=value format (repeatable)
   --wait               Wait for the build to complete before returning
   --timeout <s>        Max wait time in seconds (default: "600")
   --poll <s>           Poll interval in seconds (default: "10")
 
-pncli jenkins pipeline list-runs
+toil jenkins pipeline list-runs
   --name <job>         (required) Job name
   --top <n>            Maximum number of builds to return (default: "25")
 
-pncli jenkins pipeline get-run
+toil jenkins pipeline get-run
   --name <job>         (required) Job name
   --number <n>         (required) Build number
 
-pncli jenkins pipeline logs
+toil jenkins pipeline logs
   --name <job>         (required) Job name
   --number <n>         (required) Build number
 ```
@@ -577,25 +577,25 @@ pncli jenkins pipeline logs
 ### Udeploy
 
 ```
-pncli udeploy
+toil udeploy
   --application <name>  Application name or ID (or set defaults.udeploy.application in config)
   --environment <name>  Environment name or ID (or set defaults.udeploy.environment in config)
 
-pncli udeploy apps
+toil udeploy apps
 
-pncli udeploy environments
+toil udeploy environments
 
-pncli udeploy components
+toil udeploy components
 
-pncli udeploy versions
+toil udeploy versions
   --component <name>  Component name or ID [required]
 
-pncli udeploy import-version
+toil udeploy import-version
   --component <name>  Component name or ID [required]
   --version <name>    Version name [required]
   --no-finish         Skip marking the version as finished importing
 
-pncli udeploy run
+toil udeploy run
   --process <name>    Application process name or ID [required]
   --component <name>  Component name (repeatable)
   --version <name>    Component version (repeatable; positionally paired with --component)
@@ -604,22 +604,22 @@ pncli udeploy run
   --wait              Poll until the process completes
   --timeout <ms>      Max wait time in milliseconds (default: 600000)
 
-pncli udeploy request-status
+toil udeploy request-status
   --request-id <id>   Request ID returned by udeploy run [required]
 
-pncli udeploy request-info
+toil udeploy request-info
   --request-id <id>   Request ID returned by udeploy run [required]
 ```
 
 ### Skills
 
 ```
-pncli skills install
+toil skills install
   --agent <agent>  Target agent host: github-copilot | claude-code (default: "github-copilot")
   --scope <scope>  Installation scope: project | user (default: "project")
   --target <dir>   Override install directory (ignores --agent and --scope)
 
-pncli skills list
+toil skills list
   --agent <agent>  Target agent host: github-copilot | claude-code (default: "github-copilot")
   --scope <scope>  Installation scope: project | user (default: "project")
   --target <dir>   Override skills directory to scan

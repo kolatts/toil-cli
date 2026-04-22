@@ -48,14 +48,14 @@ export function getAdoContext(program: Command, requireRepo = false): AdoContext
 
   if (!collection) {
     throw new PncliError(
-      'Could not determine Azure DevOps collection. Pass --collection, or run pncli config init.',
+      'Could not determine Azure DevOps collection. Pass --collection, or run toil config init.',
       1
     );
   }
 
   if (!project) {
     throw new PncliError(
-      'Could not determine Azure DevOps project. Pass --project, or run pncli config init.',
+      'Could not determine Azure DevOps project. Pass --project, or run toil config init.',
       1
     );
   }

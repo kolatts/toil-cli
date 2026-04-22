@@ -83,7 +83,7 @@ if (startIdxNoH1 === -1 || endIdxNoH1 === -1) {
     bodyBefore = preWorkflows
       + '\n\n<ConfigSetupCallout />'
       + '\n\n## Skills'
-      + '\n\nEach workflow is packaged as a Claude Code skill. Run `pncli skills install` to download them into your repo (default: `.agents/skills/` for Copilot; add `--agent claude-code` for Claude Code). Skills marked `/invoke` can be called directly by name once installed.'
+      + '\n\nEach workflow is packaged as a Claude Code skill. Run `toil skills install` to download them into your repo (default: `.agents/skills/` for Copilot; add `--agent claude-code` for Claude Code). Skills marked `/invoke` can be called directly by name once installed.'
       + '\n\nBrowse all skills at [/skills](/pncli/skills/).';
   } else {
     bodyBefore = escapeMdxOutsideFences(beforeRaw) + '\n\n<ConfigSetupCallout />';
@@ -95,7 +95,7 @@ if (startIdxNoH1 === -1 || endIdxNoH1 === -1) {
 const mdx = [
   '---',
   'title: "Getting Started"',
-  'description: "Workflows, conventions, and tips for using pncli with AI agents and in the terminal."',
+  'description: "Workflows, conventions, and tips for using toil with AI agents and in the terminal."',
   `generatedAt: "${new Date().toISOString()}"`,
   '---',
   '',

@@ -18,11 +18,11 @@ interface GitHubEntry {
 }
 
 export function registerSkillsCommands(program: Command): void {
-  const skills = program.command('skills').description('Manage pncli Claude Code skills');
+  const skills = program.command('skills').description('Manage toil Claude Code skills');
 
   skills
     .command('install')
-    .description('Download latest pncli skills into the current repo')
+    .description('Download latest toil skills into the current repo')
     .option('--agent <agent>', 'Target agent host: github-copilot | claude-code', 'github-copilot')
     .option('--scope <scope>', 'Installation scope: project | user', 'project')
     .option('--target <dir>', 'Override install directory (ignores --agent and --scope)')
@@ -45,7 +45,7 @@ export function registerSkillsCommands(program: Command): void {
         // 1. Fetch skill directory listing from GitHub API
         warn('Fetching skill list from GitHub...');
         const listRes = await fetch(GITHUB_API, {
-          headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'pncli' }
+          headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'toil' }
         });
 
         if (!listRes.ok) {
@@ -56,10 +56,10 @@ export function registerSkillsCommands(program: Command): void {
         const skillDirs = entries.filter(e => e.type === 'dir').map(e => e.name);
 
         if (skillDirs.length === 0) {
-          throw new Error('No skills found in the pncli repository');
+          throw new Error('No skills found in the toil repository');
         }
 
-        // 2. Remove only the pncli-managed skills (not user-created ones)
+        // 2. Remove only the toil-managed skills (not user-created ones)
         const resolvedTarget = path.resolve(targetDir);
         for (const skillName of skillDirs) {
           const existingDir = path.resolve(targetDir, skillName);
@@ -84,7 +84,7 @@ export function registerSkillsCommands(program: Command): void {
 
           try {
             const res = await fetch(skillUrl, {
-              headers: { 'User-Agent': 'pncli' }
+              headers: { 'User-Agent': 'toil' }
             });
 
             if (!res.ok) {
@@ -141,7 +141,7 @@ export function registerSkillsCommands(program: Command): void {
         }
 
         if (!fs.existsSync(targetDir)) {
-          success({ skills: [], message: `No skills directory found at ${targetDir}. Run: pncli skills install` }, 'skills', 'list', start);
+          success({ skills: [], message: `No skills directory found at ${targetDir}. Run: toil skills install` }, 'skills', 'list', start);
           return;
         }
 

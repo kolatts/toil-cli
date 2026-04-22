@@ -10,7 +10,7 @@ const DEFAULT_METRICS = 'coverage,duplicated_lines_density,bugs,vulnerabilities,
 function getClient(program: Command): { client: SonarClient; config: ReturnType<typeof loadConfig> } {
   const opts = program.optsWithGlobals();
   const config = loadConfig({ configPath: opts.config });
-  if (!config.sonar.baseUrl) throw new PncliError('SonarQube not configured. Run: pncli config init');
+  if (!config.sonar.baseUrl) throw new PncliError('SonarQube not configured. Run: toil config init');
   const http = createHttpClient(config, Boolean(opts.dryRun));
   return { client: new SonarClient(http), config };
 }

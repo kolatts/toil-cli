@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Idempotent provisioning for the pncli-site Azure Function.
+# Idempotent provisioning for the toil-site Azure Function.
 # Safe to re-run — each az command is a no-op if the resource already exists.
 # Usage: bash infra/provision.sh
 # Outputs: FUNCAPP=<name> and RG=<name> on stdout (captured into $GITHUB_ENV by CI).
 set -euo pipefail
 
-RG="${RG:-rg-pncli-site}"
+RG="${RG:-rg-toil-site}"
 LOC="${LOC:-eastus2}"
-PREFIX="${PREFIX:-pncli}"
+PREFIX="${PREFIX:-toil}"
 ENV="${ENV:-prod}"
 KV="${KV:-imagile-keyvault}"
 

@@ -1,6 +1,6 @@
 namespace Feedback.Services;
 
-/// <summary>Branded HTML email template matching the pncli site aesthetic.</summary>
+/// <summary>Branded HTML email template matching the toil site aesthetic.</summary>
 internal static class EmailTemplates
 {
     private const string LogoUrl   = "https://kolatts.github.io/pncli/email-logo.png";
@@ -30,7 +30,7 @@ internal static class EmailTemplates
               <meta charset="UTF-8"/>
               <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
               <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
-              <title>pncli</title>
+              <title>toil</title>
             </head>
             <body style="margin:0;padding:0;background-color:{OuterBg};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">
             {preview}
@@ -43,7 +43,7 @@ internal static class EmailTemplates
                     <tr>
                       <td style="background-color:{CardBg};border-radius:12px 12px 0 0;padding:28px 32px 20px;text-align:center;border-bottom:3px solid {Coral}">
                         <a href="{SiteUrl}" style="text-decoration:none">
-                          <img src="{LogoUrl}" alt="pncli" width="140" style="display:block;margin:0 auto;max-width:140px;height:auto;border:0"/>
+                          <img src="{LogoUrl}" alt="toil" width="140" style="display:block;margin:0 auto;max-width:140px;height:auto;border:0"/>
                         </a>
                       </td>
                     </tr>

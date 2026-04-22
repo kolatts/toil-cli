@@ -71,7 +71,7 @@ jobs:
 
             === YOUR TASK ===
             1. Read CLAUDE.md and understand the project's purpose and rules before anything else.
-               pncli is a structured JSON CLI giving AI agents and humans unified access to Jira,
+               toil is a structured JSON CLI giving AI agents and humans unified access to Jira,
                Bitbucket, Confluence, SonarQube, SDElements, and Azure DevOps. Changes must fit
                this purpose. Read src/cli.ts and relevant src/services/ files to understand
                existing patterns.

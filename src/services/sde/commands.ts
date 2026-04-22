@@ -8,7 +8,7 @@ import { PncliError } from '../../lib/errors.js';
 function getClient(program: Command): { client: SdeClient; config: ReturnType<typeof loadConfig> } {
   const opts = program.optsWithGlobals();
   const config = loadConfig({ configPath: opts.config });
-  if (!config.sde.baseUrl) throw new PncliError('SDElements not configured. Run: pncli config init');
+  if (!config.sde.baseUrl) throw new PncliError('SDElements not configured. Run: toil config init');
   const http = createHttpClient(config, Boolean(opts.dryRun));
   return { client: new SdeClient(http), config };
 }

@@ -11,12 +11,12 @@ export async function buildAdoFetcher(
   const { pat, baseUrl } = config.ado;
 
   if (!baseUrl) {
-    throw new PncliError('Azure DevOps baseUrl not configured. Run: pncli config init', 1);
+    throw new PncliError('Azure DevOps baseUrl not configured. Run: toil config init', 1);
   }
 
   if (!pat) {
     throw new PncliError(
-      'Azure DevOps PAT not configured. Set a PAT via pncli config init or PNCLI_ADO_PAT env var.',
+      'Azure DevOps PAT not configured. Set a PAT via toil config init or PNCLI_ADO_PAT env var.',
       1
     );
   }

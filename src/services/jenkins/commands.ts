@@ -10,7 +10,7 @@ import type { JenkinsBuild } from '../../types/jenkins.js';
 function getClient(program: Command): JenkinsClient {
   const opts = program.optsWithGlobals();
   const config = loadConfig({ configPath: opts.config as string | undefined });
-  if (!config.jenkins.baseUrl) throw new PncliError('Jenkins not configured. Run: pncli config init');
+  if (!config.jenkins.baseUrl) throw new PncliError('Jenkins not configured. Run: toil config init');
   const http = createHttpClient(config, Boolean(opts.dryRun));
   return new JenkinsClient(http);
 }

@@ -18,7 +18,7 @@ export async function runLicenseCheck(config: ResolvedConfig, opts: ScanOptions)
   if (!artifactoryReachable) {
     throw new PncliError(
       `Artifactory at ${config.artifactory.baseUrl} is not reachable or authentication failed. ` +
-      `Run 'pncli deps connectivity' to diagnose.`,
+      `Run 'toil deps connectivity' to diagnose.`,
       503
     );
   }

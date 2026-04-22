@@ -89,7 +89,7 @@ export function registerGitCommands(program: Command): void {
 
         if (!config.bitbucket.baseUrl || !config.bitbucket.pat) {
           success(
-            { message: 'Requires Bitbucket config. Available after pncli config init.' },
+            { message: 'Requires Bitbucket config. Available after toil config init.' },
             'git',
             'current-pr',
             start

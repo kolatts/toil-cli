@@ -36,7 +36,7 @@ public sealed class EmailService
 
             We'll send you another email when it's resolved.
 
-            — pncli team
+            — toil team
             """;
 
         return await SendAsync(toEmail, subject, plain, EmailTemplates.Wrap(bodyHtml, subject),
@@ -52,7 +52,7 @@ public sealed class EmailService
         var bodyHtml =
             EmailTemplates.Heading("Your issue has been resolved!") +
             EmailTemplates.Para($"<strong>{encodedTitle}</strong> ({EmailTemplates.IssueLink(issueNumber, issueUrl)}) has been closed.") +
-            EmailTemplates.Para("Thanks for helping improve pncli!") +
+            EmailTemplates.Para("Thanks for helping improve toil!") +
             EmailTemplates.Button(issueUrl, "View Resolution →");
 
         var plain = $"""
@@ -61,9 +61,9 @@ public sealed class EmailService
             "{title}" (issue #{issueNumber}) has been closed.
             See the details here: {issueUrl}
 
-            Thanks for helping improve pncli!
+            Thanks for helping improve toil!
 
-            — pncli team
+            — toil team
             """;
 
         return await SendAsync(toEmail, subject, plain, EmailTemplates.Wrap(bodyHtml, subject),

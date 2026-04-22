@@ -17,7 +17,7 @@ var host = new HostBuilder()
         services.AddSingleton(_ => new TableStorageRateLimiter(connectionString));
         services.AddSingleton(_ => new PendingSubmissionStore(connectionString));
         services.AddSingleton(_ => new IssueEmailStore(connectionString));
-        services.AddSingleton(_ => new GitHubClient(new ProductHeaderValue("pncli-site"))
+        services.AddSingleton(_ => new GitHubClient(new ProductHeaderValue("toil-site"))
         {
             Credentials = new Credentials(Environment.GetEnvironmentVariable("GITHUB_TOKEN") ?? ""),
         });

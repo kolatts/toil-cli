@@ -17,7 +17,7 @@ export async function runFrisk(config: ResolvedConfig, opts: ScanOptions): Promi
   if (!osvReachable) {
     throw new PncliError(
       'deps frisk requires OSV.dev access but api.osv.dev is not reachable from this machine. ' +
-      'Run \'pncli deps connectivity\' to diagnose.',
+      'Run \'toil deps connectivity\' to diagnose.',
       503
     );
   }

@@ -8,8 +8,8 @@ import { PncliError } from '../../lib/errors.js';
 function getClient(program: Command): ArtifactoryClient {
   const opts = program.optsWithGlobals();
   const config = loadConfig({ configPath: opts.config });
-  if (!config.artifactory.baseUrl) throw new PncliError('Artifactory not configured. Run: pncli config init');
-  if (!config.artifactory.token) throw new PncliError('Artifactory token not configured. Run: pncli config init');
+  if (!config.artifactory.baseUrl) throw new PncliError('Artifactory not configured. Run: toil config init');
+  if (!config.artifactory.token) throw new PncliError('Artifactory token not configured. Run: toil config init');
   const http = createHttpClient(config, Boolean(opts.dryRun));
   return new ArtifactoryClient(http);
 }
